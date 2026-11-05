@@ -709,10 +709,10 @@ public class Scene implements Configurable {
     }
 
     if (worldOctree.closestIntersection(ray, intersectionRecord, this)) {
-      if (intersectionRecord.distance > Constants.EPSILON) {
-        hit = true;
-      } else {
+      if (intersectionRecord.distance <= Constants.EPSILON && ray.getCurrentMedium() != Void.INSTANCE && ray.getCurrentMedium() != Air.INSTANCE && ray.getCurrentMedium() != WaterPlaneMaterial.INSTANCE) {
         intersectionRecord.reset();
+      } else {
+        hit = true;
       }
     }
 
