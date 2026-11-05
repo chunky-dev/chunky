@@ -29,8 +29,8 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
   /**
    * Default cloud y-position
    */
-  private static final int DEFAULT_CLOUD_HEIGHT = 128;
-  private static final int DEFAULT_CLOUD_SIZE = 12;
+  private static final double DEFAULT_CLOUD_HEIGHT = 192.33;
+  private static final int DEFAULT_CLOUD_SIZE = 16;
   private static final int DEFAULT_CLOUD_THICKNESS = 4;
 
   private final SimpleDoubleProperty scaleX = new SimpleDoubleProperty(DEFAULT_CLOUD_SIZE);
