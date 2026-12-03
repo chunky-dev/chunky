@@ -717,7 +717,7 @@ public class Scene implements JsonSerializable {
     boolean hit = false;
     Ray r = new Ray(start);
     r.setCurrentMaterial(start.getPrevMaterial(), start.getPrevData());
-    if (worldOctree.enterBlock(this, r, palette) && r.distance < ray.t) {
+    if (worldOctree.enterBlock(this, r, palette, ray.t) && r.distance < ray.t) {
       ray.t = r.distance;
       ray.setNormal(r.getNormal());
       ray.color.set(r.color);
@@ -728,7 +728,7 @@ public class Scene implements JsonSerializable {
     if (start.getCurrentMaterial().isWater()) {
       r = new Ray(start);
       r.setCurrentMaterial(start.getPrevMaterial(), start.getPrevData());
-      if(waterOctree.exitWater(this, r, palette) && r.distance < ray.t - Ray.EPSILON) {
+      if(waterOctree.exitWater(this, r, palette, ray.t) && r.distance < ray.t - Ray.EPSILON) {
         ray.t = r.distance;
         ray.setNormal(r.getNormal());
         ray.color.set(r.color);
@@ -741,7 +741,7 @@ public class Scene implements JsonSerializable {
     } else {
       r = new Ray(start);
       r.setCurrentMaterial(start.getPrevMaterial(), start.getPrevData());
-      if (waterOctree.enterBlock(this, r, palette) && r.distance < ray.t) {
+      if (waterOctree.enterBlock(this, r, palette, ray.t) && r.distance < ray.t) {
         ray.t = r.distance;
         ray.setNormal(r.getNormal());
         ray.color.set(r.color);
