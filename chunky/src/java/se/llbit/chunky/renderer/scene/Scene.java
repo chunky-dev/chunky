@@ -728,7 +728,7 @@ public class Scene implements JsonSerializable {
     if (start.getCurrentMaterial().isWater()) {
       r = new Ray(start);
       r.setCurrentMaterial(start.getPrevMaterial(), start.getPrevData());
-      if(waterOctree.exitWater(this, r, palette, ray.t) && r.distance < ray.t) {
+      if(waterOctree.exitWater(this, r, palette, ray.t) && r.distance < ray.t - Ray.EPSILON) {
         ray.t = r.distance;
         ray.setNormal(r.getNormal());
         ray.color.set(r.color);
