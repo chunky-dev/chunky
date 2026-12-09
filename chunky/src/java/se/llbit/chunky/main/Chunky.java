@@ -44,11 +44,13 @@ import se.llbit.chunky.ui.controller.CreditsController;
 import se.llbit.chunky.ui.render.RenderControlsTabTransformer;
 import se.llbit.chunky.world.MaterialStore;
 import se.llbit.json.JsonArray;
+import se.llbit.json.JsonObject;
 import se.llbit.log.ConsoleReceiver;
 import se.llbit.log.Level;
 import se.llbit.log.Log;
 import se.llbit.log.Receiver;
 import se.llbit.util.TaskTracker;
+import se.llbit.util.annotation.NotNull;
 import se.llbit.util.concurrent.ChunkyThread;
 
 import java.io.File;
@@ -173,6 +175,9 @@ public class Chunky {
       if (options.target != -1) {
         sceneManager.getScene().setTargetSpp(options.target);
       }
+      if (options.cameraName != null) {
+        loadCameraPreset(sceneManager.getScene(), options.cameraName);
+      }
       if (logger.getNumErrors() > 0) {
         if (!options.force) {
           System.err.println("\rAborting render due to errors while loading the scene.");
@@ -202,6 +207,26 @@ public class Chunky {
       return 1;
     } finally {
       renderManager.shutdown();
+    }
+  }
+
+  /**
+   * Load the camera {@code name} into {@code scene}.
+   */
+  static void loadCameraPreset(Scene scene, @NotNull String name) {
+    JsonObject presets = scene.getCameraPresets();
+    if (presets.get(name).isObject()) {
+      scene.loadCameraPreset(name);
+    } else {
+      Log.errorf("Camera preset \"%s\" not found.%n", name);
+      printCameraPresets(presets);
+    }
+  }
+
+  private static void printCameraPresets(JsonObject presets) {
+    Log.errorf("Available camera presets:");
+    for (int i = 0; i < presets.size(); ++i) {
+      Log.errorf("  %d: %s%n", i, presets.get(i).name);
     }
   }
 
