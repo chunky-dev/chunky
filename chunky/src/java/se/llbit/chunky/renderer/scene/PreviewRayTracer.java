@@ -86,8 +86,19 @@ public class PreviewRayTracer implements RayTracer {
    * @return true if intersected, false if no intersection has been found
    */
   public static boolean nextIntersection(Scene scene, Ray ray) {
+    return nextIntersection(scene, ray, Double.POSITIVE_INFINITY);
+  }
+
+  /**
+   * Find next ray intersection that is closer than the given distance. Intersections that are further away are
+   * ignored, which allows to stop tracing early, e.g. for shadow rays towards a known target.
+   *
+   * @param maxDistance maximum distance from the current ray origin
+   * @return true if intersected, false if no intersection has been found within {@code maxDistance}
+   */
+  public static boolean nextIntersection(Scene scene, Ray ray, double maxDistance) {
     ray.setPrevMaterial(ray.getCurrentMaterial(), ray.getCurrentData());
-    ray.t = Double.POSITIVE_INFINITY;
+    ray.t = maxDistance;
     boolean hit = false;
     if (scene.sky().cloudsEnabled()) {
       hit = scene.sky().cloudIntersection(scene, ray);
@@ -112,31 +123,28 @@ public class PreviewRayTracer implements RayTracer {
 
   private static boolean waterPlaneIntersection(Scene scene, Ray ray) {
     double t = (scene.getEffectiveWaterPlaneHeight() - ray.o.y - scene.origin.y) / ray.d.y;
+    // Check the distance first, it is cheaper than the chunk lookup below.
+    // This also rejects rays parallel to the plane (t is infinite or NaN).
+    if (!(t > 0 && t < ray.t)) {
+      return false;
+    }
     if (scene.getWaterPlaneChunkClip()) {
-      Vector3 pos = new Vector3(ray.o);
-      pos.scaleAdd(t, ray.d);
-      if (scene.isChunkLoaded((int)Math.floor(pos.x), (int)Math.floor(pos.y), (int)Math.floor(pos.z)))
+      if (scene.isChunkLoaded(
+        (int) Math.floor(ray.o.x + t * ray.d.x),
+        (int) Math.floor(ray.o.y + t * ray.d.y),
+        (int) Math.floor(ray.o.z + t * ray.d.z)))
         return false;
     }
+    ray.t = t;
+    Water.INSTANCE.getColor(ray);
     if (ray.d.y < 0) {
-      if (t > 0 && t < ray.t) {
-        ray.t = t;
-        Water.INSTANCE.getColor(ray);
-        ray.setNormal(0, 1, 0);
-        ray.setCurrentMaterial(scene.getPalette().water);
-        return true;
-      }
+      ray.setNormal(0, 1, 0);
+      ray.setCurrentMaterial(scene.getPalette().water);
+    } else {
+      ray.setNormal(0, -1, 0);
+      ray.setCurrentMaterial(Air.INSTANCE);
     }
-    if (ray.d.y > 0) {
-      if (t > 0 && t < ray.t) {
-        ray.t = t;
-        Water.INSTANCE.getColor(ray);
-        ray.setNormal(0, -1, 0);
-        ray.setCurrentMaterial(Air.INSTANCE);
-        return true;
-      }
-    }
-    return false;
+    return true;
   }
 
   // Chunk pattern config

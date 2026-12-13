@@ -481,8 +481,20 @@ public class Octree {
    * @return {@code false} if the ray did not hit the geometry
    */
   public boolean enterBlock(Scene scene, Ray ray, BlockPalette palette) {
+    return enterBlock(scene, ray, palette, Double.POSITIVE_INFINITY);
+  }
+
+  /**
+   * Intersects the ray with the geometry inside the octree, giving up once the ray has travelled at least
+   * {@code maxDistance}.
+   *
+   * @return {@code false} if the ray hit nothing within {@code maxDistance}
+   */
+  public boolean enterBlock(Scene scene, Ray ray, BlockPalette palette, double maxDistance) {
     if (!isInside(ray.o) && !enterOctree(ray))
       return false;
+
+    maxDistance += Ray.EPSILON;
 
     int depth = implementation.getDepth();
 
@@ -504,6 +516,9 @@ public class Octree {
     // node the ray is in. Terminating the march is then decided based on the block type in that leaf node. Finally the
     // ray is advanced to the boundary of the current leaf node and the next, ready for the next iteration.
     while (true) {
+      if (ray.distance + distance >= maxDistance)
+        return false; // Any hit from here on would be too far away.
+
       // Add small offset past the intersection to avoid
       // recursion to the same octree node!
       int x = (int) Math.floor(ray.o.x + ray.d.x * (distance + Ray.OFFSET));
@@ -627,8 +642,20 @@ public class Octree {
    * @return {@code false} if the ray doesn't hit anything
    */
   public boolean exitWater(Scene scene, Ray ray, BlockPalette palette) {
+    return exitWater(scene, ray, palette, Double.POSITIVE_INFINITY);
+  }
+
+  /**
+   * Advance the ray until it leaves the current water body, giving up once the ray has travelled at least
+   * {@code maxDistance}.
+   *
+   * @return {@code false} if the ray hit nothing within {@code maxDistance}
+   */
+  public boolean exitWater(Scene scene, Ray ray, BlockPalette palette, double maxDistance) {
     if (!isInside(ray.o) && !enterOctree(ray))
       return false;
+
+    maxDistance += Ray.EPSILON;
 
     int depth = getDepth();
     // Marching is done in a top-down fashion: at each step, the octree is descended from the root to find the leaf
@@ -637,6 +664,9 @@ public class Octree {
 
     IntIntMutablePair typeAndLevel = new IntIntMutablePair(0, 0);
     while (true) {
+      if (ray.distance >= maxDistance)
+        return false; // Any hit from here on would be too far away.
+
       // Add small offset past the intersection to avoid
       // recursion to the same octree node!
       int x = (int) QuickMath.floor(ray.o.x + ray.d.x * Ray.OFFSET);
