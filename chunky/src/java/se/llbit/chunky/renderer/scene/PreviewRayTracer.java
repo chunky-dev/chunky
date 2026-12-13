@@ -86,8 +86,19 @@ public class PreviewRayTracer implements RayTracer {
    * @return true if intersected, false if no intersection has been found
    */
   public static boolean nextIntersection(Scene scene, Ray ray) {
+    return nextIntersection(scene, ray, Double.POSITIVE_INFINITY);
+  }
+
+  /**
+   * Find next ray intersection that is closer than the given distance. Intersections that are further away are
+   * ignored, which allows to stop tracing early, e.g. for shadow rays towards a known target.
+   *
+   * @param maxDistance maximum distance from the current ray origin
+   * @return true if intersected, false if no intersection has been found within {@code maxDistance}
+   */
+  public static boolean nextIntersection(Scene scene, Ray ray, double maxDistance) {
     ray.setPrevMaterial(ray.getCurrentMaterial(), ray.getCurrentData());
-    ray.t = Double.POSITIVE_INFINITY;
+    ray.t = maxDistance;
     boolean hit = false;
     if (scene.sky().cloudsEnabled()) {
       hit = scene.sky().cloudIntersection(scene, ray);

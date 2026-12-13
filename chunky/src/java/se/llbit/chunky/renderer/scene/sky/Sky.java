@@ -998,7 +998,8 @@ public class Sky implements JsonSerializable {
       } else {
         t_offset = (cloudTop - oy) / ray.d.y;
       }
-      if (t_offset < 0) {
+      if (t_offset < 0 || t_offset >= ray.t) {
+        // Cloud layer is behind the ray or further away than the closest intersection allowed
         return false;
       }
       // Ray is entering cloud.
@@ -1017,8 +1018,9 @@ public class Sky implements JsonSerializable {
     } else {
       tExit = (offsetY - oy) / ray.d.y - t_offset;
     }
-    if (ray.t < tExit) {
-      tExit = ray.t;
+    if (ray.t - t_offset < tExit) {
+      // tExit is relative to the point where the ray enters the cloud layer
+      tExit = ray.t - t_offset;
     }
     double x0 = (ox + ray.d.x * t_offset) * inv_size + offsetX;
     double z0 = (oz + ray.d.z * t_offset) * inv_size + offsetZ;

@@ -506,7 +506,9 @@ public class PathTracer implements RayTracer {
 
       emitterRay.o.scaleAdd(Ray.OFFSET, emitterRay.d);
       emitterRay.distance += Ray.OFFSET;
-      PreviewRayTracer.nextIntersection(scene, emitterRay);
+      // The emitter is expected at (distance - OFFSET) from the new origin. Anything further away can't
+      // pass the check below, so the trace is stopped at distance (keeping OFFSET as tolerance).
+      PreviewRayTracer.nextIntersection(scene, emitterRay, distance);
       if (Math.abs(emitterRay.distance - distance) < Ray.OFFSET) {
         double e = Math.abs(emitterRay.d.dot(emitterRay.getNormal()));
         e /= Math.max(distance * distance, 1);
