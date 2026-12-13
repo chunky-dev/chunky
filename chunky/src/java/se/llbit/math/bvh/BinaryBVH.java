@@ -18,13 +18,13 @@
 package se.llbit.math.bvh;
 
 import it.unimi.dsi.fastutil.ints.IntArrayList;
-import it.unimi.dsi.fastutil.ints.IntStack;
 import org.apache.commons.math3.util.FastMath;
 import se.llbit.math.AABB;
 import se.llbit.math.Ray;
 import se.llbit.math.primitive.Primitive;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Stack;
 
@@ -215,7 +215,12 @@ public abstract class BinaryBVH implements BVH {
     public boolean closestIntersection(Ray ray) {
         boolean hit = false;
         int currentNode = 0;
-        IntStack nodesToVisit = new IntArrayList(depth/2);
+
+        // Stack of nodes that still need to be visited, together with the distance at which the ray enters them.
+        // The distance is stored so that nodes can be skipped when popped if a closer hit was found in the meantime.
+        int[] nodesToVisit = new int[depth + 1];
+        double[] nodeDistances = new double[depth + 1];
+        int stackSize = 0;
 
         double rx = 1 / ray.d.x;
         double ry = 1 / ray.d.y;
@@ -229,8 +234,12 @@ public abstract class BinaryBVH implements BVH {
                     hit = primitive.intersect(ray) | hit;
                 }
 
-                if (nodesToVisit.isEmpty()) break;
-                currentNode = nodesToVisit.popInt();
+                // Pop the next node that may still contain a closer hit
+                do {
+                    if (stackSize == 0) return hit;
+                    stackSize--;
+                } while (nodeDistances[stackSize] > ray.t);
+                currentNode = nodesToVisit[stackSize];
             } else {
                 // Is branch, find closest node
                 int offset = currentNode+7;
@@ -246,24 +255,35 @@ public abstract class BinaryBVH implements BVH {
 
                 if (t1 > ray.t | t1 == -1) {
                     if (t2 > ray.t | t2 == -1) {
-                        if (nodesToVisit.isEmpty()) break;
-                        currentNode = nodesToVisit.popInt();
+                        // Pop the next node that may still contain a closer hit
+                        do {
+                            if (stackSize == 0) return hit;
+                            stackSize--;
+                        } while (nodeDistances[stackSize] > ray.t);
+                        currentNode = nodesToVisit[stackSize];
                     } else {
                         currentNode = packed[currentNode];
                     }
                 } else if (t2 > ray.t | t2 == -1) {
                     currentNode += 7;
-                } else if (t1 < t2) {
-                    nodesToVisit.push(packed[currentNode]);
-                    currentNode += 7;
                 } else {
-                    nodesToVisit.push(currentNode + 7);
-                    currentNode = packed[currentNode];
+                    if (stackSize == nodesToVisit.length) {
+                        nodesToVisit = Arrays.copyOf(nodesToVisit, stackSize * 2);
+                        nodeDistances = Arrays.copyOf(nodeDistances, stackSize * 2);
+                    }
+                    if (t1 < t2) {
+                        nodesToVisit[stackSize] = packed[currentNode];
+                        nodeDistances[stackSize] = t2;
+                        currentNode += 7;
+                    } else {
+                        nodesToVisit[stackSize] = currentNode + 7;
+                        nodeDistances[stackSize] = t1;
+                        currentNode = packed[currentNode];
+                    }
+                    stackSize++;
                 }
             }
         }
-
-        return hit;
     }
 
     /**
