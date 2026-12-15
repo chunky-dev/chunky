@@ -88,6 +88,24 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 8.0}"));
   }
 
+  // Sun
+
+  /** Before sun.drawTexture (780b40f4b, {@link Scene#SDF_VERSION} 9) a disabled sun gave no light and was not drawn. */
+  @Test
+  void sunDisabledBeforeDrawTextureIsHidden() {
+    JsonObject scene = upgrade("{'sunEnabled': false, 'sun': {'altitude': 1.0}}");
+
+    assertThat(scene.get("sun").object().get("drawTexture").boolValue(true)).isFalse();
+    assertThat(scene.get("sun").object().get("altitude").doubleValue(0)).isEqualTo(1.0);
+  }
+
+  @Test
+  void sunEnabledBeforeDrawTextureIsDrawn() {
+    JsonObject scene = upgrade("{'sunEnabled': true, 'sun': {}}");
+
+    assertThat(scene.get("sun").object().get("drawTexture").boolValue(false)).isTrue();
+  }
+
   // Sky
 
   /** Renamed in {@link Scene#SDF_VERSION} 2. */

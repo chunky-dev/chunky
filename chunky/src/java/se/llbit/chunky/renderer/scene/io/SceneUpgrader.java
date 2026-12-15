@@ -55,6 +55,7 @@ public class SceneUpgrader {
     renameSkymapFileName(scene);
     addSkymapMode(scene);
     movePlayersToActors(scene);
+    upgradeSunDrawTexture(scene);
     return scene;
   }
 
@@ -107,6 +108,18 @@ public class SceneUpgrader {
       }
       scene.set("entities", entities);
       scene.set("actors", actors);
+    }
+  }
+
+  /** sun.drawTexture was added in SDF 9 (780b40f4b). This upgrade sets it to always match sunEnabled (the behavior at the time). */
+  private static void upgradeSunDrawTexture(JsonObject scene) {
+    JsonValue sunEnabled = scene.get("sunEnabled");
+    if (!sunEnabled.isUnknown()) {
+      withChildObject(scene, "sun", sun -> {
+        if (sun.get("drawTexture").isUnknown()) {
+          sun.add("drawTexture", sunEnabled.boolValue(true));
+        }
+      });
     }
   }
 
