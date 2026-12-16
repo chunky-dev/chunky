@@ -59,6 +59,7 @@ public class SceneUpgrader {
     upgradeWaterHeight(scene);
     upgradeSunEnabled(scene);
     renameSkymapModes(scene);
+    upgradeFog(scene);
     return scene;
   }
 
@@ -156,6 +157,25 @@ public class SceneUpgrader {
         }
       }
     });
+  }
+
+  /** Top-level fog fields were replaced with an object in SDF 9 (#1428). Fog was on when fogDensity > 0. */
+  private static void upgradeFog(JsonObject scene) {
+    if (scene.get("fog").isUnknown() && !scene.get("fogDensity").isUnknown() ) {
+      double fogDensity = removeChild(scene, "fogDensity").doubleValue(0);
+
+      JsonObject fogObj = new JsonObject();
+      fogObj.add("mode", fogDensity > 0 ? "UNIFORM" : "NONE");
+      fogObj.add("uniformDensity", fogDensity);
+      fogObj.add("skyFogDensity", removeChild(scene, "skyFogDensity").doubleValue(1));
+      fogObj.add("layers", new JsonArray(0));
+      fogObj.add("fastFog", removeChild(scene, "fastFog").boolValue(true));
+      if (!scene.get("fogColor").isUnknown()) {
+        fogObj.add("color", removeChild(scene, "fogColor"));
+      }
+
+      scene.set("fog", fogObj);
+    }
   }
 
   /**

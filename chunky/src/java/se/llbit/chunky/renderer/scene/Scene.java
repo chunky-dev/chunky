@@ -2963,8 +2963,6 @@ public class Scene implements JsonSerializable {
     JsonValue fogObj = json.get("fog");
     if (fogObj.isObject()) {
       fog.importFromJson(fogObj.asObject(), this);
-    } else {
-      fog.importFromLegacy(json);
     }
 
     waterPlaneEnabled = json.get("waterWorldEnabled").boolValue(waterPlaneEnabled);

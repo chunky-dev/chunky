@@ -232,15 +232,6 @@ public final class Fog implements JsonSerializable {
     fastFog = json.get("fastFog").boolValue(fastFog);
   }
 
-  public void importFromLegacy(JsonObject json) {
-    mode = json.get("fogEnabled").boolValue(mode != FogMode.NONE) ? FogMode.NONE : FogMode.UNIFORM;
-    uniformDensity = json.get("fogDensity").doubleValue(uniformDensity);
-    skyFogDensity = json.get("skyFogDensity").doubleValue(skyFogDensity);
-    layers = new ArrayList<>(0);
-    JsonUtil.rgbFromJson(json.get("fogColor"), fogColor);
-    fastFog = json.get("fastFog").boolValue(fastFog);
-  }
-
   public void set(Fog other) {
     mode = other.mode;
     uniformDensity = other.uniformDensity;

@@ -15,6 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * Tests give {@link SceneUpgrader} a scene JSON in an old format to be upgraded, or in the latest {@link Scene#SDF_VERSION} 10 format, which
@@ -164,6 +165,48 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("sun").object().get("drawTexture").boolValue(false)).isTrue();
   }
 
+  // Fog
+
+  @Test
+  void sdf10FogIsUnchanged() {
+    String fog = "{'mode': 'LAYERED', 'uniformDensity': 0.5, 'skyFogDensity': 2.0,"
+        + " 'layers': [{'y': 70.0, 'breadth': 5.0, 'density': 1.0}],"
+        + " 'color': {'red': 0.2, 'green': 0.3, 'blue': 0.9}, 'fastFog': false}";
+
+    JsonObject scene = upgrade("{'fog': " + fog + "}");
+
+    assertThat(scene.get("fog")).isEqualTo(parse(fog));
+  }
+
+  /**
+   * Before #1428 ({@link Scene#SDF_VERSION} 9) the fog settings were top-level keys, and fog was on whenever the
+   * density was above 0.
+   */
+  @Test
+  void topLevelFogKeysBecomeFogObject() {
+    JsonObject scene = upgrade("{'fogDensity': 0.3, 'skyFogDensity': 2.0, 'fastFog': false,"
+        + " 'fogColor': {'red': 1.0, 'green': 0.0, 'blue': 0.0}}");
+
+    JsonObject fog = scene.get("fog").object();
+    assertThat(fog.get("mode").stringValue(null)).isEqualTo("UNIFORM");
+    assertThat(fog.get("uniformDensity").doubleValue(0)).isEqualTo(0.3);
+    assertThat(fog.get("skyFogDensity").doubleValue(0)).isEqualTo(2.0);
+    assertThat(fog.get("fastFog").boolValue(true)).isFalse();
+    assertThat(fog.get("layers").array().isEmpty()).isTrue();
+    assertColor(fog.get("color"), 1, 0, 0);
+    for (String key : new String[] {"fogDensity", "skyFogDensity", "fastFog", "fogColor"}) {
+      assertThat(scene.get(key).isUnknown()).as(key).isTrue();
+    }
+  }
+
+  @Test
+  void zeroFogDensityMeansNoFog() {
+    JsonObject scene = upgrade("{'fogDensity': 0.0}");
+
+    assertThat(scene.get("fog").object().get("mode").stringValue(null))
+        .isEqualTo("NONE");
+  }
+
   // Sky
 
   /** Renamed in #1502 ({@link Scene#SDF_VERSION} 9). */
@@ -225,5 +268,14 @@ class LegacySceneUpgraderTest {
   private static String skyModeAfterUpgrade(String mode) {
     JsonObject scene = upgrade("{'sky': {'mode': '" + mode + "'}}");
     return scene.get("sky").object().get("mode").stringValue(null);
+  }
+
+  /** Checks the color is in the SDF 10 object format, comparing the components with a tolerance. */
+  private static void assertColor(JsonValue json, double red, double green, double blue) {
+    assertThat(json.isObject()).as("color is an object: " + json).isTrue();
+    JsonObject color = json.object();
+    assertThat(color.get("red").doubleValue(Double.NaN)).as("red").isCloseTo(red, within(1e-6));
+    assertThat(color.get("green").doubleValue(Double.NaN)).as("green").isCloseTo(green, within(1e-6));
+    assertThat(color.get("blue").doubleValue(Double.NaN)).as("blue").isCloseTo(blue, within(1e-6));
   }
 }
