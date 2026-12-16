@@ -111,19 +111,56 @@ class LegacySceneUpgraderTest {
 
   // Sun
 
+  /**
+   * Before #1215 ({@link Scene#SDF_VERSION} 9) sunEnabled controlled sun sampling and sun.drawTexture controlled
+   * whether the sun was drawn.
+   */
+  @Test
+  void hiddenSunKeepsDrawTexture() {
+    JsonObject scene = upgrade("{'sunEnabled': true, 'sun': {'drawTexture': false}}");
+
+    assertThat(scene.get("sunSamplingStrategy").stringValue(null))
+        .isEqualTo("FAST");
+    assertThat(scene.get("sun").object().get("drawTexture").boolValue(true)).isFalse();
+    assertThat(scene.get("sunEnabled").isUnknown()).isTrue();
+  }
+
+  @Test
+  void drawnSunWithoutSamplingBecomesNonLuminous() {
+    JsonObject scene = upgrade("{'sunEnabled': false, 'sun': {'drawTexture': true}}");
+
+    assertThat(scene.get("sunSamplingStrategy").stringValue(null))
+        .isEqualTo("NON_LUMINOUS");
+  }
+
+  /** A disabled sun gave no light, whether or not it was drawn. */
+  @Test
+  void hiddenSunWithoutSamplingBecomesNonLuminous() {
+    JsonObject scene = upgrade("{'sunEnabled': false, 'sun': {'drawTexture': false}}");
+
+    assertThat(scene.get("sunSamplingStrategy").stringValue(null))
+        .isEqualTo("NON_LUMINOUS");
+    assertThat(scene.get("sun").object().get("drawTexture").boolValue(true)).isFalse();
+  }
+
   /** Before sun.drawTexture (780b40f4b, {@link Scene#SDF_VERSION} 9) a disabled sun gave no light and was not drawn. */
   @Test
   void sunDisabledBeforeDrawTextureIsHidden() {
     JsonObject scene = upgrade("{'sunEnabled': false, 'sun': {'altitude': 1.0}}");
 
+    assertThat(scene.get("sunSamplingStrategy").stringValue(null))
+        .isEqualTo("NON_LUMINOUS");
     assertThat(scene.get("sun").object().get("drawTexture").boolValue(true)).isFalse();
     assertThat(scene.get("sun").object().get("altitude").doubleValue(0)).isEqualTo(1.0);
+    assertThat(scene.get("sunEnabled").isUnknown()).isTrue();
   }
 
   @Test
   void sunEnabledBeforeDrawTextureIsDrawn() {
     JsonObject scene = upgrade("{'sunEnabled': true, 'sun': {}}");
 
+    assertThat(scene.get("sunSamplingStrategy").stringValue(null))
+        .isEqualTo("FAST");
     assertThat(scene.get("sun").object().get("drawTexture").boolValue(false)).isTrue();
   }
 

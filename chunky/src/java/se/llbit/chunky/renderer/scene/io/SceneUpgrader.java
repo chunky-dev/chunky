@@ -57,6 +57,7 @@ public class SceneUpgrader {
     movePlayersToActors(scene);
     upgradeSunDrawTexture(scene);
     upgradeWaterHeight(scene);
+    upgradeSunEnabled(scene);
     return scene;
   }
 
@@ -133,6 +134,14 @@ public class SceneUpgrader {
       scene.add("waterWorldHeight", waterHeight);
       scene.add("waterWorldHeightOffsetEnabled", true);
       scene.add("waterWorldClipEnabled", true);
+    }
+  }
+
+  /** sunEnabled was replaced with sunSamplingStrategy in SDF 9 (#1215). */
+  private static void upgradeSunEnabled(JsonObject scene) {
+    if (scene.get("sunSamplingStrategy").isUnknown() && !scene.get("sunEnabled").isUnknown()) {
+      boolean sunEnabled = removeChild(scene, "sunEnabled").boolValue(false);
+      scene.add("sunSamplingStrategy", sunEnabled ? "FAST" : "NON_LUMINOUS");
     }
   }
 
