@@ -137,6 +137,17 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 8.0}"));
   }
 
+  // World
+
+  /** Before #1870 ({@link Scene#SDF_VERSION} 10) the dimension was saved as a numeric id. */
+  @Test
+  void dimensionIdBecomesNamespacedName() {
+    assertThat(dimensionAfterUpgrade("-1")).isEqualTo("minecraft:the_nether");
+    assertThat(dimensionAfterUpgrade("0")).isEqualTo("minecraft:overworld");
+    assertThat(dimensionAfterUpgrade("1")).isEqualTo("minecraft:the_end");
+    assertThat(dimensionAfterUpgrade("'minecraft:the_end'")).isEqualTo("minecraft:the_end");
+  }
+
   // Water
 
   /** Before #863 ({@link Scene#SDF_VERSION} 9) the water plane was on whenever waterHeight was above 0. */
@@ -399,6 +410,11 @@ class LegacySceneUpgraderTest {
       }
     }
     return fail("No " + kind + " entity in " + scene);
+  }
+
+  private static String dimensionAfterUpgrade(String dimension) {
+    JsonObject scene = upgrade("{'world': {'path': 'world', 'dimension': " + dimension + "}}");
+    return scene.get("world").object().get("dimension").stringValue(null);
   }
 
   private static String skyModeAfterUpgrade(String mode) {

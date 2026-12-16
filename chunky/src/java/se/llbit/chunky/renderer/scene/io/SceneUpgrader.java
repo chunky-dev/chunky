@@ -66,6 +66,7 @@ public class SceneUpgrader {
     replaceBlackSky(scene);
     upgradeGradientColors(scene);
     upgradeBeaconBeamColors(scene);
+    upgradeDimensionId(scene);
     return scene;
   }
 
@@ -259,6 +260,21 @@ public class SceneUpgrader {
             }
           }
         });
+      }
+    });
+  }
+
+  /** world.dimension was saved as a numeric id until #1870, without a version bump (SDF 10). */
+  private static void upgradeDimensionId(JsonObject scene) {
+    withChildObject(scene, "world", world -> {
+      JsonValue dimension = world.get("dimension");
+      if (dimension instanceof JsonNumber) {
+        String namespacedName = switch (dimension.intValue(0)) {
+          case -1 -> "minecraft:the_nether";
+          case 1 -> "minecraft:the_end";
+          default -> "minecraft:overworld";
+        };
+        world.set("dimension", new JsonString(namespacedName));
       }
     });
   }

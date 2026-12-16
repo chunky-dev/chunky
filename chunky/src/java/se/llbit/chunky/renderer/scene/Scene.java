@@ -2963,14 +2963,7 @@ public class Scene implements JsonSerializable {
     if (json.get("world").isObject()) {
       JsonObject world = json.get("world").object();
       worldPath = world.get("path").stringValue(worldPath);
-
-      if (world.get("dimension") instanceof JsonString) {
-        // dimension already is a string (or undefined)
-        worldDimension = Dimension.Identifier.fromNamespacedName(world.get("dimension").stringValue("minecraft:overworld"));
-      } else {
-        // backward compatibility with old scene files
-        worldDimension = Dimension.Identifier.fromLegacyId(world.get("dimension").intValue(0));
-      }
+      worldDimension = Dimension.Identifier.fromNamespacedName(world.get("dimension").stringValue("minecraft:overworld"));
     }
 
     if (json.get("camera").isObject()) {
