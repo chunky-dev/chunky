@@ -677,14 +677,7 @@ public class Sky implements JsonSerializable {
     skyExposure = json.get("skyExposure").doubleValue(skyExposure);
     skyLightModifier = json.get("skyLight").doubleValue(skyLightModifier);
     apparentSkyLightModifier = json.get("apparentSkyLight").doubleValue(apparentSkyLightModifier);
-    if (json.get("mode").stringValue(mode.name()).equals("BLACK")) {
-      mode = SkyMode.SOLID_COLOR;
-      color.x = 0;
-      color.y = 0;
-      color.z = 0;
-    } else {
-      mode = SkyMode.get(json.get("mode").stringValue(mode.name()));
-    }
+    mode = SkyMode.get(json.get("mode").stringValue(mode.name()));
     horizonOffset = json.get("horizonOffset").doubleValue(horizonOffset);
     cloudsEnabled = json.get("cloudsEnabled").boolValue(cloudsEnabled);
     cloudSize = json.get("cloudSize").doubleValue(cloudSize);

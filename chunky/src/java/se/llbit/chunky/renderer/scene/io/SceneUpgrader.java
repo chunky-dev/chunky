@@ -3,6 +3,7 @@ package se.llbit.chunky.renderer.scene.io;
 import se.llbit.chunky.renderer.scene.Scene;
 import se.llbit.json.*;
 import se.llbit.log.Log;
+import se.llbit.math.Vector3;
 
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
@@ -61,6 +62,7 @@ public class SceneUpgrader {
     renameSkymapModes(scene);
     upgradeFog(scene);
     upgradeWaterShader(scene);
+    replaceBlackSky(scene);
     return scene;
   }
 
@@ -210,6 +212,25 @@ public class SceneUpgrader {
 
       scene.add("waterShadingStrategy", waterShadingStrategy);
     }
+  }
+
+  /** The BLACK sky mode was replaced with a black SOLID_COLOR sky in SDF 10 (#1784). */
+  private static void replaceBlackSky(JsonObject scene) {
+    withChildObject(scene, "sky", sky -> {
+      if (sky.get("mode").stringValue("").equals("BLACK")) {
+        sky.set("mode", new JsonString("SOLID_COLOR"));
+        sky.set("color", rgbToJson(new Vector3(0, 0, 0)));
+      }
+    });
+  }
+
+  /** A color in the SDF 10 object format  */
+  private static JsonObject rgbToJson(Vector3 color) {
+    JsonObject json = new JsonObject();
+    json.add("red", color.x);
+    json.add("green", color.y);
+    json.add("blue", color.z);
+    return json;
   }
 
   /**

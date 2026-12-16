@@ -252,6 +252,16 @@ class LegacySceneUpgraderTest {
         .isEqualTo("SKYMAP_ANGULAR");
   }
 
+  /** The black sky mode was removed in #1784. */
+  @Test
+  void blackSkyBecomesBlackSolidColor() {
+    JsonObject sky = upgrade("{'sky': {'mode': 'BLACK',"
+        + " 'color': {'red': 1.0, 'green': 1.0, 'blue': 1.0}}}").get("sky").object();
+
+    assertThat(sky.get("mode").stringValue(null)).isEqualTo("SOLID_COLOR");
+    assertColor(sky.get("color"), 0, 0, 0);
+  }
+
   /** Renamed in {@link Scene#SDF_VERSION} 2. */
   @Test
   void skymapFileNameBecomesSkymap() {
