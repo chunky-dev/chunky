@@ -4,11 +4,14 @@ import org.junit.jupiter.api.Test;
 import se.llbit.chunky.renderer.scene.Scene;
 import se.llbit.json.JsonObject;
 import se.llbit.json.JsonParser;
+import se.llbit.json.JsonValue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
@@ -46,6 +49,26 @@ class LegacySceneUpgraderTest {
     // Empty settings
     settings = "{}";
     assertThat(upgrade(settings)).isEqualTo(parse(settings));
+  }
+
+  // Entities
+
+  @Test
+  void latestSdf10EntitiesAreUnchanged() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'painting'}, {'kind': 'sign'}],"
+        + " 'actors': [{'kind': 'player'}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("painting", "sign");
+    assertThat(kinds(scene, "actors")).containsExactly("player");
+  }
+
+  /** {@link Scene#SDF_VERSION} 6 and older stored players in the entities array and had no actors array. */
+  @Test
+  void playersInEntitiesMoveToActors() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'painting'}, {'kind': 'player'}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("painting");
+    assertThat(kinds(scene, "actors")).containsExactly("player");
   }
 
   // Camera
@@ -104,5 +127,13 @@ class LegacySceneUpgraderTest {
 
   private static JsonObject upgrade(String json) {
     return SceneUpgrader.upgradeLegacySceneJson(parse(json));
+  }
+
+  private static List<String> kinds(JsonObject scene, String array) {
+    List<String> kinds = new ArrayList<>();
+    for (JsonValue entity : scene.get(array).array()) {
+      kinds.add(entity.object().get("kind").stringValue(""));
+    }
+    return kinds;
   }
 }

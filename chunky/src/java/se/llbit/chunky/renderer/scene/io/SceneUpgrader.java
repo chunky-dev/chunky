@@ -54,6 +54,7 @@ public class SceneUpgrader {
     upgradeInfDof(scene);
     renameSkymapFileName(scene);
     addSkymapMode(scene);
+    movePlayersToActors(scene);
     return scene;
   }
 
@@ -87,6 +88,26 @@ public class SceneUpgrader {
         }
       }
     });
+  }
+
+  /** Posable entities were moved to actors in SDF 6 (a6bce4f51). */
+  private static void movePlayersToActors(JsonObject scene) {
+    if (scene.get("actors").isUnknown() && scene.get("entities").isArray()) {
+      JsonArray entities = new JsonArray();
+      JsonArray actors = new JsonArray();
+
+      for (JsonValue element : scene.get("entities").array()) {
+        JsonObject entityObject = element.asObject();
+        String kind = entityObject.get("kind").stringValue("");
+        if (kind.equals("player")) {
+          actors.add(element);
+        } else {
+          entities.add(element);
+        }
+      }
+      scene.set("entities", entities);
+      scene.set("actors", actors);
+    }
   }
 
   private static void withChildObject(JsonObject obj, String childName, Consumer<JsonObject> childConsumer) {
