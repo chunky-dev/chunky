@@ -72,6 +72,7 @@ public class SceneUpgrader {
     upgradeBeaconBeamColors(scene);
     upgradeDimensionId(scene);
     extractLecternBooks(scene);
+    fixActorsInEntitiesArray(scene);
     return scene;
   }
 
@@ -304,6 +305,20 @@ public class SceneUpgrader {
       }
     });
     appendToChildArray(scene, "actors", books);
+  }
+
+  /**
+   * Players were incorrectly left in entities in #1376, this separates them.
+   * <p>
+   * This upgrade step also forcefully moves all poseable entities into the actors list, fixing old scene actors not
+   * being present.
+   */
+  private static void fixActorsInEntitiesArray(JsonObject scene) {
+    Set<String> actorKinds = Set.of("armor_stand", "beaconBeam", "book", "chicken", "cow", "mooshroom", "pig", "player",
+      "sheep", "squid");
+
+    List<JsonValue> actors = removeEntities(scene, "entities", actorKinds);
+    appendToChildArray(scene, "actors", actors);
   }
 
   /** A color in the SDF 10 object format  */

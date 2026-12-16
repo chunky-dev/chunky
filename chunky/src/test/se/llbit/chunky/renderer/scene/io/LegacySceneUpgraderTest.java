@@ -103,6 +103,34 @@ class LegacySceneUpgraderTest {
     assertThat(find(scene, "lectern").get("book").isUnknown()).isTrue();
   }
 
+  /** Scenes loaded and resaved after #1376 ({@link Scene#SDF_VERSION} 10) could have players in entities alongside an actors array. */
+  @Test
+  void playerInEntitiesIsAppendedToExistingActors() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'painting'}, {'kind': 'player'}],"
+        + " 'actors': [{'kind': 'armor_stand'}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("painting");
+    assertThat(kinds(scene, "actors")).containsExactly("armor_stand", "player");
+  }
+
+  /** Very old scenes could save entities that are now poseable (e.g. armor stands) in the entities array, with no actors array. */
+  @Test
+  void poseableEntityMovesToNewActorsArray() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'armor_stand'}, {'kind': 'sign'}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("sign");
+    assertThat(kinds(scene, "actors")).containsExactly("armor_stand");
+  }
+
+  @Test
+  void nonPoseableEntitiesStayInEntities() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'painting'}, {'kind': 'lectern'}, {'kind': 'campfire'},"
+        + " {'kind': 'standing_banner'}], 'actors': []}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("painting", "lectern", "campfire", "standing_banner");
+    assertThat(kinds(scene, "actors")).isEmpty();
+  }
+
   /** Beacon beams are actors. Before #1784 ({@link Scene#SDF_VERSION} 9) their color was a packed int. */
   @Test
   void beaconBeamIntcolorBecomesRgb() {
