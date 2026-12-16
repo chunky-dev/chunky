@@ -4,6 +4,8 @@ import se.llbit.chunky.renderer.scene.Scene;
 import se.llbit.json.*;
 import se.llbit.log.Log;
 
+import java.util.function.Consumer;
+
 public class SceneUpgrader {
   /**
    * Upgrades the {@code scene} to the latest {@link Scene#SDF_VERSION}.
@@ -48,6 +50,24 @@ public class SceneUpgrader {
    */
   public static JsonObject upgradeLegacySceneJson(JsonObject scene) {
     // Oldest change first.
+    upgradeInfDof(scene);
     return scene;
+  }
+
+  /** infDof was removed in SDF 2 (1e4002c86). */
+  private static void upgradeInfDof(JsonObject scene) {
+    withChildObject(scene, "camera", camera -> {
+      JsonMember infDof = camera.remove("infDof");
+      if (infDof != null && infDof.getValue().boolValue(false)) {
+        camera.set("dof", new JsonString("Infinity"));
+      }
+    });
+  }
+
+  private static void withChildObject(JsonObject obj, String childName, Consumer<JsonObject> childConsumer) {
+    JsonValue child = obj.get(childName);
+    if (child.isObject()) {
+      childConsumer.accept(child.asObject());
+    }
   }
 }

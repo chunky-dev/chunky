@@ -48,6 +48,23 @@ class LegacySceneUpgraderTest {
     assertThat(upgrade(settings)).isEqualTo(parse(settings));
   }
 
+  // Camera
+
+  /** Old {@link Scene#SDF_VERSION versions} (2) saved both dof and infDof, and infDof took priority. */
+  @Test
+  void infDofBecomesInfiniteDof() {
+    JsonObject scene = upgrade("{'camera': {'dof': 8.0, 'infDof': true}}");
+
+    assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 'Infinity'}"));
+  }
+
+  @Test
+  void infDofFalseKeepsDof() {
+    JsonObject scene = upgrade("{'camera': {'dof': 8.0, 'infDof': false}}");
+
+    assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 8.0}"));
+  }
+
   // Helpers
 
   /** Parses JSON with single quotes so they are readable. */

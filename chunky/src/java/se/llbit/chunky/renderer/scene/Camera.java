@@ -682,10 +682,7 @@ public class Camera implements JsonSerializable {
     projectionMode = ProjectionMode.get(
         json.get("projectionMode").stringValue(projectionMode.name()));
     JsonValue dofValue = json.get("dof");
-    if (json.get("infDof").boolValue(false)) {
-      // The infDof setting is deprecated.
-      dof = Double.POSITIVE_INFINITY;
-    } else if (dofValue.stringValue("").equals("Infinity")) {
+    if (dofValue.stringValue("").equals("Infinity")) {
       // toJson() saves an infinite dof as a string.
       dof = Double.POSITIVE_INFINITY;
     } else {
