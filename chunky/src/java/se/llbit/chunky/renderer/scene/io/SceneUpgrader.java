@@ -53,6 +53,7 @@ public class SceneUpgrader {
     // Oldest change first.
     upgradeInfDof(scene);
     renameSkymapFileName(scene);
+    addSkymapMode(scene);
     return scene;
   }
 
@@ -70,6 +71,22 @@ public class SceneUpgrader {
   private static void renameSkymapFileName(JsonObject scene) {
     withChildObject(scene, "sky", sky ->
       moveField(sky, "skymapFileName", "skymap", UnaryOperator.identity()));
+  }
+
+  /**
+   * sky.mode was added in SDF 3 (fe07dfa8a), before that the skymap was rendered when `skymap` was present.
+   * <p>These skymap files are above-horizon only, with an option to mirror it below.</p>
+   * TODO: Currently, we only support the mirrored kind. Unmirrored requires a ground color to fill below the horizon.
+   */
+  private static void addSkymapMode(JsonObject scene) {
+    withChildObject(scene, "sky", sky -> {
+      if (sky.get("mode").isUnknown() && !sky.get("skymap").stringValue("").isEmpty()) {
+        sky.add("mode", "SKYMAP_PANORAMIC");
+        if (!sky.get("skyMirrored").boolValue(true)) {
+          Log.warn("Unmirrored skymaps from Chunky 1.2 and older are not supported.");
+        }
+      }
+    });
   }
 
   private static void withChildObject(JsonObject obj, String childName, Consumer<JsonObject> childConsumer) {
