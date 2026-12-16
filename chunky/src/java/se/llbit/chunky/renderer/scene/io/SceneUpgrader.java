@@ -60,6 +60,7 @@ public class SceneUpgrader {
     upgradeSunEnabled(scene);
     renameSkymapModes(scene);
     upgradeFog(scene);
+    upgradeWaterShader(scene);
     return scene;
   }
 
@@ -175,6 +176,39 @@ public class SceneUpgrader {
       }
 
       scene.set("fog", fogObj);
+    }
+  }
+
+  /**
+   * stillWater and waterShader were replaced with waterShadingStrategy in SDF 9 (#1634).
+   *
+   * <p>waterShader was added in #1082. Before that the tiled normal map was the only water shader. Between the two,
+   * both keys were saved and stillWater took priority.</p>
+   */
+  private static void upgradeWaterShader(JsonObject scene) {
+    if (scene.get("waterShadingStrategy").isUnknown()
+      && (!scene.get("stillWater").isUnknown() || !scene.get("waterShader").isUnknown())) {
+      String waterShadingStrategy = "TILED_NORMALMAP";
+
+      if (!scene.get("waterShader").isUnknown()) {
+        String waterShader = removeChild(scene, "waterShader").stringValue("SIMPLEX");
+        if (waterShader.equals("LEGACY"))
+          waterShadingStrategy = "TILED_NORMALMAP";
+        else if (waterShader.equals("SIMPLEX"))
+          waterShadingStrategy = "SIMPLEX";
+        else {
+          Log.infof("Unknown water shader %s, using SIMPLEX", waterShader);
+          waterShadingStrategy = "SIMPLEX";
+        }
+      }
+
+      if (!scene.get("stillWater").isUnknown()) {
+        if (removeChild(scene, "stillWater").boolValue(false)) {
+          waterShadingStrategy = "STILL";
+        }
+      }
+
+      scene.add("waterShadingStrategy", waterShadingStrategy);
     }
   }
 

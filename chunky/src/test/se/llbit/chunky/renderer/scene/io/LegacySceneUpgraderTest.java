@@ -110,6 +110,40 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("waterWorldEnabled").boolValue(true)).isFalse();
   }
 
+  @Test
+  void stillWaterOverridesWaterShader() {
+    JsonObject scene = upgrade("{'stillWater': true, 'waterShader': 'SIMPLEX'}");
+
+    assertThat(scene.get("waterShadingStrategy").stringValue(null))
+        .isEqualTo("STILL");
+    assertThat(scene.get("stillWater").isUnknown()).isTrue();
+    assertThat(scene.get("waterShader").isUnknown()).isTrue();
+  }
+
+  @Test
+  void waterWithoutShaderBecomesTiledNormalMap() {
+    JsonObject scene = upgrade("{'stillWater': false}");
+
+    assertThat(scene.get("waterShadingStrategy").stringValue(null))
+        .isEqualTo("TILED_NORMALMAP");
+  }
+
+  @Test
+  void stillWaterWithoutShaderBecomesStill() {
+    JsonObject scene = upgrade("{'stillWater': true}");
+
+    assertThat(scene.get("waterShadingStrategy").stringValue(null))
+        .isEqualTo("STILL");
+  }
+
+  @Test
+  void legacyWaterShaderBecomesTiledNormalMap() {
+    JsonObject scene = upgrade("{'stillWater': false, 'waterShader': 'LEGACY'}");
+
+    assertThat(scene.get("waterShadingStrategy").stringValue(null))
+        .isEqualTo("TILED_NORMALMAP");
+  }
+
   // Sun
 
   /**

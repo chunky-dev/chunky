@@ -2932,22 +2932,6 @@ public class Scene implements JsonSerializable {
     sunSamplingStrategy = SunSamplingStrategy.valueOf(json.get("sunSamplingStrategy").asString(SunSamplingStrategy.FAST.getId()));
 
     waterShadingStrategy = WaterShadingStrategy.valueOf(json.get("waterShadingStrategy").asString(WaterShadingStrategy.SIMPLEX.getId()));
-    if (!json.get("waterShader").isUnknown()) {
-      String waterShader = json.get("waterShader").stringValue("SIMPLEX");
-      if(waterShader.equals("LEGACY"))
-        waterShadingStrategy = WaterShadingStrategy.TILED_NORMALMAP;
-      else if(waterShader.equals("SIMPLEX"))
-        waterShadingStrategy = WaterShadingStrategy.SIMPLEX;
-      else {
-        Log.infof("Unknown water shader %s, using SIMPLEX", waterShader);
-        waterShadingStrategy = WaterShadingStrategy.SIMPLEX;
-      }
-    }
-    if (!json.get("stillWater").isUnknown()) {
-      if (json.get("stillWater").boolValue(false)) {
-        waterShadingStrategy = WaterShadingStrategy.STILL;
-      }
-    }
     setCurrentWaterShader(waterShadingStrategy);
     currentWaterShader.load(json);
 
