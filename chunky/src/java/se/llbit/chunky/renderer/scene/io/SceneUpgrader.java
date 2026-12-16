@@ -56,6 +56,7 @@ public class SceneUpgrader {
     addSkymapMode(scene);
     movePlayersToActors(scene);
     upgradeSunDrawTexture(scene);
+    upgradeWaterHeight(scene);
     return scene;
   }
 
@@ -121,6 +122,29 @@ public class SceneUpgrader {
         }
       });
     }
+  }
+
+  /** waterHeight > 0 represented enabled, replaced in SDF 9 (#863). */
+  private static void upgradeWaterHeight(JsonObject scene) {
+    if (!scene.get("waterHeight").isUnknown()) {
+      double waterHeight = removeChild(scene, "waterHeight").doubleValue(0);
+
+      scene.add("waterWorldEnabled", waterHeight > 0);
+      scene.add("waterWorldHeight", waterHeight);
+      scene.add("waterWorldHeightOffsetEnabled", true);
+      scene.add("waterWorldClipEnabled", true);
+    }
+  }
+
+  /**
+   * {@link JsonObject#remove(String)} returns null for missing keys, which differs from {@link JsonObject#get(String)}
+   */
+  private static JsonValue removeChild(JsonObject obj, String childName) {
+    JsonMember child = obj.remove(childName);
+    if (child != null) {
+      return child.value;
+    }
+    return Json.UNKNOWN;
   }
 
   private static void withChildObject(JsonObject obj, String childName, Consumer<JsonObject> childConsumer) {

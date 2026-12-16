@@ -2981,18 +2981,11 @@ public class Scene implements JsonSerializable {
       fog.importFromLegacy(json);
     }
 
-    if(!json.get("waterHeight").isUnknown()) {
-      // fallback for older scene versions were waterPlane was enabled by using height = 0
-      waterPlaneHeight = json.get("waterHeight").doubleValue(waterPlaneHeight);
-      waterPlaneEnabled = waterPlaneHeight > 0;
-      waterPlaneOffsetEnabled = true;
-    } else {
-      waterPlaneEnabled = json.get("waterWorldEnabled").boolValue(waterPlaneEnabled);
-      waterPlaneHeight = json.get("waterWorldHeight").doubleValue(waterPlaneHeight);
-      waterPlaneOffsetEnabled = json.get("waterWorldHeightOffsetEnabled")
-        .boolValue(waterPlaneOffsetEnabled);
-      waterPlaneChunkClip = json.get("waterWorldClipEnabled").boolValue(waterPlaneChunkClip);
-    }
+    waterPlaneEnabled = json.get("waterWorldEnabled").boolValue(waterPlaneEnabled);
+    waterPlaneHeight = json.get("waterWorldHeight").doubleValue(waterPlaneHeight);
+    waterPlaneOffsetEnabled = json.get("waterWorldHeightOffsetEnabled")
+      .boolValue(waterPlaneOffsetEnabled);
+    waterPlaneChunkClip = json.get("waterWorldClipEnabled").boolValue(waterPlaneChunkClip);
 
     hideUnknownBlocks = json.get("hideUnknownBlocks").boolValue(hideUnknownBlocks);
     materials = json.get("materials").object().copy().toMap();

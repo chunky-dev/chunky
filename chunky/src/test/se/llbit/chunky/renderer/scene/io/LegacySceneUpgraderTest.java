@@ -88,6 +88,27 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 8.0}"));
   }
 
+  // Water
+
+  /** Before #863 ({@link Scene#SDF_VERSION} 9) the water plane was on whenever waterHeight was above 0. */
+  @Test
+  void waterHeightBecomesWaterWorldSettings() {
+    JsonObject scene = upgrade("{'waterHeight': 64.0}");
+
+    assertThat(scene.get("waterHeight").isUnknown()).isTrue();
+    assertThat(scene.get("waterWorldEnabled").boolValue(false)).isTrue();
+    assertThat(scene.get("waterWorldHeight").doubleValue(0)).isEqualTo(64.0);
+    assertThat(scene.get("waterWorldHeightOffsetEnabled").boolValue(false)).isTrue();
+    assertThat(scene.get("waterWorldClipEnabled").boolValue(false)).isTrue();
+  }
+
+  @Test
+  void zeroWaterHeightDisablesWaterWorld() {
+    JsonObject scene = upgrade("{'waterHeight': 0.0}");
+
+    assertThat(scene.get("waterWorldEnabled").boolValue(true)).isFalse();
+  }
+
   // Sun
 
   /** Before sun.drawTexture (780b40f4b, {@link Scene#SDF_VERSION} 9) a disabled sun gave no light and was not drawn. */
