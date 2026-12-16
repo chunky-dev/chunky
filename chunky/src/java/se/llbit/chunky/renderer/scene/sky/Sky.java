@@ -796,12 +796,7 @@ public class Sky implements JsonSerializable {
       JsonObject obj = array.get(i).object();
       Vector3 color = new Vector3();
       try {
-        if (obj.get("color").isUnknown()) {
-          // support for old scene files (2.5.0 snapshot phase)
-          ColorUtil.fromString(obj.get("rgb").stringValue(""), 16, color);
-        } else  {
-          JsonUtil.rgbFromJson(obj.get("color"), color);
-        }
+        JsonUtil.rgbFromJson(obj.get("color"), color);
         Vector4 stop =
           new Vector4(color.x, color.y, color.z, obj.get("pos").doubleValue(Double.NaN));
         if (!Double.isNaN(stop.w)) {

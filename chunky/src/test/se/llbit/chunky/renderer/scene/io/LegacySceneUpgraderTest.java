@@ -2,6 +2,7 @@ package se.llbit.chunky.renderer.scene.io;
 
 import org.junit.jupiter.api.Test;
 import se.llbit.chunky.renderer.scene.Scene;
+import se.llbit.json.JsonArray;
 import se.llbit.json.JsonObject;
 import se.llbit.json.JsonParser;
 import se.llbit.json.JsonValue;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.fail;
 import static org.assertj.core.api.Assertions.within;
 
@@ -242,6 +244,39 @@ class LegacySceneUpgraderTest {
   }
 
   // Sky
+
+  /** Before #1784 ({@link Scene#SDF_VERSION} 9) gradient stops saved their color as a hex string. */
+  @Test
+  void gradientHexBecomesRgb() {
+    JsonObject scene = upgrade("{'sky': {'gradient': [{'rgb': 'ff8000', 'pos': 0.0}]}}");
+
+    JsonObject stop = scene.get("sky").object().get("gradient").array().get(0).object();
+    assertThat(stop.get("rgb").isUnknown()).isTrue();
+    assertColor(stop.get("color"), 1, 128 / 255.0, 0);
+  }
+
+  @Test
+  void malformedGradientDoesNotThrow() {
+    assertThatCode(() -> upgrade("{'sky': {'gradient': [{'rgb': 'zz', 'pos': 0.0}]}}"))
+        .doesNotThrowAnyException();
+  }
+
+  /**
+   * A stop whose color can't be parsed keeps its malformed value, so the sky still fails to parse it and skips the stop,
+   * as it did before the upgrader existed.
+   * <p>
+   * The upgrader is not responsible for fixing these issues.
+   */
+  @Test
+  void malformedGradientColourIsKept() {
+    JsonObject scene = upgrade("{'sky': {'gradient': [{'rgb': '000000', 'pos': 0.0},"
+        + " {'rgb': 'zz', 'pos': 0.5}, {'rgb': 'ffffff', 'pos': 1.0}]}}");
+
+    JsonArray gradient = scene.get("sky").object().get("gradient").array();
+    assertColor(gradient.get(0).object().get("color"), 0, 0, 0);
+    assertThat(gradient.get(1).object().get("color").stringValue(null)).isEqualTo("zz");
+    assertColor(gradient.get(2).object().get("color"), 1, 1, 1);
+  }
 
   /** Renamed in #1502 ({@link Scene#SDF_VERSION} 9). */
   @Test

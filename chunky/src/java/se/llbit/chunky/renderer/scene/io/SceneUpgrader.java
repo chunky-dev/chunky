@@ -3,6 +3,7 @@ package se.llbit.chunky.renderer.scene.io;
 import se.llbit.chunky.renderer.scene.Scene;
 import se.llbit.json.*;
 import se.llbit.log.Log;
+import se.llbit.math.ColorUtil;
 import se.llbit.math.Vector3;
 
 import java.util.function.Consumer;
@@ -63,6 +64,7 @@ public class SceneUpgrader {
     upgradeFog(scene);
     upgradeWaterShader(scene);
     replaceBlackSky(scene);
+    upgradeGradientColors(scene);
     return scene;
   }
 
@@ -224,6 +226,22 @@ public class SceneUpgrader {
     });
   }
 
+  /** Sky gradient stops saved their colour as an rgb hex string until SDF 10 (#1784). */
+  private static void upgradeGradientColors(JsonObject scene) {
+    withChildObject(scene, "sky", sky ->
+      withChildArray(sky, "gradient", gradient ->
+        moveField(gradient, "rgb", "color", rgb -> {
+          Vector3 color = new Vector3();
+          try {
+            ColorUtil.fromString(rgb.stringValue(""), 16, color);
+          } catch (NumberFormatException e) {
+            // Keep the malformed value: the sky fails to parse it and skips this stop, as it did before.
+            return rgb;
+          }
+          return rgbToJson(color);
+        })));
+  }
+
   /** A color in the SDF 10 object format  */
   private static JsonObject rgbToJson(Vector3 color) {
     JsonObject json = new JsonObject();
@@ -248,6 +266,16 @@ public class SceneUpgrader {
     JsonValue child = obj.get(childName);
     if (child.isObject()) {
       childConsumer.accept(child.asObject());
+    }
+  }
+
+  /** Calls {@code elementConsumer} with each element of the {@code childName} array, if it exists. */
+  private static void withChildArray(JsonObject obj, String childName, Consumer<JsonObject> elementConsumer) {
+    JsonValue child = obj.get(childName);
+    if (child.isArray()) {
+      for (JsonValue element : child.asArray()) {
+        elementConsumer.accept(element.asObject());
+      }
     }
   }
 
