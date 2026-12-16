@@ -75,6 +75,34 @@ class LegacySceneUpgraderTest {
     assertThat(kinds(scene, "actors")).containsExactly("player");
   }
 
+  /** Lecterns saved before #1376 ({@link Scene#SDF_VERSION} 10) embedded their book. Books are poseable, so should be in actors. */
+  @Test
+  void lecternBookBecomesSeparateActor() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'lectern', 'book': {'kind': 'book'}}],"
+        + " 'actors': [{'kind': 'player'}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("lectern");
+    assertThat(kinds(scene, "actors")).containsExactly("player", "book");
+    assertThat(find(scene, "lectern").get("book").isUnknown()).isTrue();
+  }
+
+  @Test
+  void lecternWithoutBookIsUnchanged() {
+    JsonObject scene = upgrade("{'entities': [{'kind': 'lectern'}], 'actors': []}");
+
+    assertThat(allKinds(scene)).containsExactly("lectern");
+  }
+
+  /** Before #1376 ({@link Scene#SDF_VERSION} 10) lecterns with a book were poseable, so were saved in actors. */
+  @Test
+  void lecternWithBookInActorsIsSplit() {
+    JsonObject scene = upgrade("{'entities': [], 'actors': [{'kind': 'lectern', 'book': {'kind': 'book'}}]}");
+
+    assertThat(kinds(scene, "entities")).containsExactly("lectern");
+    assertThat(kinds(scene, "actors")).containsExactly("book");
+    assertThat(find(scene, "lectern").get("book").isUnknown()).isTrue();
+  }
+
   /** Beacon beams are actors. Before #1784 ({@link Scene#SDF_VERSION} 9) their color was a packed int. */
   @Test
   void beaconBeamIntcolorBecomesRgb() {
@@ -398,6 +426,13 @@ class LegacySceneUpgraderTest {
     for (JsonValue entity : scene.get(array).array()) {
       kinds.add(entity.object().get("kind").stringValue(""));
     }
+    return kinds;
+  }
+
+  /** Return all entity kinds in both lists, to make tests easier to read/write */
+  private static List<String> allKinds(JsonObject scene) {
+    List<String> kinds = kinds(scene, "entities");
+    kinds.addAll(kinds(scene, "actors"));
     return kinds;
   }
 

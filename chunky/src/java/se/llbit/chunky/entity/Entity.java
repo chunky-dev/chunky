@@ -91,12 +91,7 @@ abstract public class Entity {
       case "lily_pad" -> entities.add(LilyPadEntity.fromJson(json));
       case "coral_fan" -> entities.add(CoralFanEntity.fromJson(json));
       case "wall_coral_fan" -> entities.add(WallCoralFanEntity.fromJson(json));
-      case "lectern" -> {
-        if (json.get("book").isObject()) { // we still get the book from the lectern json to be compatible with the old format
-          entities.add(Book.fromJson(json.get("book").object()));
-        }
-        entities.add(Lectern.fromJson(json));
-      }
+      case "lectern" -> entities.add(Lectern.fromJson(json));
       case "campfire" -> entities.add(Campfire.fromJson(json));
       case "book" -> entities.add(Book.fromJson(json));
       case "flameParticles" -> entities.add(FlameParticles.fromJson(json));

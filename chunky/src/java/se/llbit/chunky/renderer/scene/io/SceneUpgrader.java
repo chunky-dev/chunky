@@ -6,6 +6,10 @@ import se.llbit.log.Log;
 import se.llbit.math.ColorUtil;
 import se.llbit.math.Vector3;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
@@ -67,6 +71,7 @@ public class SceneUpgrader {
     upgradeGradientColors(scene);
     upgradeBeaconBeamColors(scene);
     upgradeDimensionId(scene);
+    extractLecternBooks(scene);
     return scene;
   }
 
@@ -279,6 +284,28 @@ public class SceneUpgrader {
     });
   }
 
+  /**
+   * Books were separated from their lecterns in SDF 10 (#1376), without a version bump.
+   *
+   * <p>Lecterns with a book were poseable, so were saved in actors. Lecterns are no longer poseable, so they move to
+   * entities before their books are extracted.</p>
+   */
+  private static void extractLecternBooks(JsonObject scene) {
+    List<JsonValue> lecterns = removeEntities(scene, "actors", Set.of("lectern"));
+    appendToChildArray(scene, "entities", lecterns);
+
+    List<JsonValue> books = new ArrayList<>();
+    withChildArray(scene, "entities", entityObject -> {
+      String kind = entityObject.get("kind").stringValue("");
+      if (kind.equals("lectern")) {
+        if (entityObject.get("book").isObject()) {
+          books.add(removeChild(entityObject, "book"));
+        }
+      }
+    });
+    appendToChildArray(scene, "actors", books);
+  }
+
   /** A color in the SDF 10 object format  */
   private static JsonObject rgbToJson(Vector3 color) {
     JsonObject json = new JsonObject();
@@ -314,6 +341,43 @@ public class SceneUpgrader {
         elementConsumer.accept(element.asObject());
       }
     }
+  }
+
+  /**
+   * Remove all {@code kinds} entities from the {@code childName} array. The removed entities are returned.
+   * An empty list is returned if the array is not present.
+   */
+  private static List<JsonValue> removeEntities(JsonObject obj, String childName, Set<String> kinds) {
+    List<JsonValue> removed = new ArrayList<>();
+    JsonValue child = obj.get(childName);
+    if (!child.isArray()) {
+      return removed;
+    }
+    Iterator<JsonValue> iterator = child.asArray().iterator();
+    while (iterator.hasNext()) {
+      JsonValue element = iterator.next();
+      if (kinds.contains(element.asObject().get("kind").stringValue(""))) {
+        removed.add(element);
+        iterator.remove();
+      }
+    }
+    return removed;
+  }
+
+  /**
+   * Appends {@code values} to the {@code childName} array.
+   * Does nothing if {@code values} is empty.
+   */
+  private static void appendToChildArray(JsonObject obj, String childName, List<JsonValue> values) {
+    if (values.isEmpty()) {
+      return;
+    }
+    JsonValue child = obj.get(childName);
+    if (!child.isArray()) {
+      child = new JsonArray();
+      obj.set(childName, child);
+    }
+    values.forEach(child.array()::add);
   }
 
   /**
