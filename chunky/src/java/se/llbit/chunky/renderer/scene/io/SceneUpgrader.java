@@ -65,6 +65,7 @@ public class SceneUpgrader {
     upgradeWaterShader(scene);
     replaceBlackSky(scene);
     upgradeGradientColors(scene);
+    upgradeBeaconBeamColors(scene);
     return scene;
   }
 
@@ -240,6 +241,26 @@ public class SceneUpgrader {
           }
           return rgbToJson(color);
         })));
+  }
+
+  /** Beacon beam colours were saved as a packed int until SDF 10 (#1784). */
+  private static void upgradeBeaconBeamColors(JsonObject scene) {
+    withChildArray(scene, "actors", entityObject -> {
+      String kind = entityObject.get("kind").stringValue("");
+      if (kind.equals("beaconBeam")) {
+        withChildObject(entityObject, "beamMaterials", beamMaterials -> {
+          for (JsonMember member : beamMaterials.members) {
+            JsonObject material = member.value.asObject();
+            JsonValue color = material.get("color");
+            if (color instanceof JsonNumber) {
+              Vector3 newColor = new Vector3();
+              ColorUtil.getRGBComponents(color.asInt(0), newColor);
+              material.set("color", rgbToJson(newColor));
+            }
+          }
+        });
+      }
+    });
   }
 
   /** A color in the SDF 10 object format  */

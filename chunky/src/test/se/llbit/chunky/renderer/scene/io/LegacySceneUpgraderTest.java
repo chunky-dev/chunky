@@ -3,6 +3,7 @@ package se.llbit.chunky.renderer.scene.io;
 import org.junit.jupiter.api.Test;
 import se.llbit.chunky.renderer.scene.Scene;
 import se.llbit.json.JsonArray;
+import se.llbit.json.JsonNumber;
 import se.llbit.json.JsonObject;
 import se.llbit.json.JsonParser;
 import se.llbit.json.JsonValue;
@@ -72,6 +73,51 @@ class LegacySceneUpgraderTest {
 
     assertThat(kinds(scene, "entities")).containsExactly("painting");
     assertThat(kinds(scene, "actors")).containsExactly("player");
+  }
+
+  /** Beacon beams are actors. Before #1784 ({@link Scene#SDF_VERSION} 9) their color was a packed int. */
+  @Test
+  void beaconBeamIntcolorBecomesRgb() {
+    JsonObject scene = upgrade("{'entities': [], 'actors': [{'kind': 'beaconBeam',"
+        + " 'beamMaterials': {'0': {'color': 16711680}}}]}");
+
+    JsonValue color = find(scene, "beaconBeam")
+        .get("beamMaterials").object()
+        .get("0").object()
+        .get("color");
+    assertThat(color).isNotInstanceOf(JsonNumber.class);
+    assertColor(color, 1, 0, 0);
+  }
+
+  /** The SDF 10 output must not depend on the setting that makes current scenes save colors as hex. */
+  @Test
+  void upgradedColorIgnoresColorSerializationFormat() {
+    String previous = System.setProperty("chunky.colorSerializationFormat", "hex");
+    try {
+      JsonObject scene = upgrade("{'entities': [], 'actors': [{'kind': 'beaconBeam',"
+          + " 'beamMaterials': {'0': {'color': 16711680}}}]}");
+
+      assertColor(find(scene, "beaconBeam")
+          .get("beamMaterials").object()
+          .get("0").object()
+          .get("color"), 1, 0, 0);
+    } finally {
+      if (previous == null) {
+        System.clearProperty("chunky.colorSerializationFormat");
+      } else {
+        System.setProperty("chunky.colorSerializationFormat", previous);
+      }
+    }
+  }
+
+  /** The beacon color in {@link Scene#SDF_VERSION} 10, and its key order, must be left alone. */
+  @Test
+  void latestSdf10BeaconBeamIsUnchanged() {
+    String scene = "{'entities': [{'kind': 'lectern'}], 'actors': [{'kind': 'beaconBeam',"
+        + " 'beamMaterials': {'0': {'ior': 1.0, 'color': {'red': 1.0, 'green': 0.0, 'blue': 0.0},"
+        + " 'metalness': 0.0}}}]}";
+
+    assertThat(upgrade(scene)).isEqualTo(parse(scene));
   }
 
   // Camera
@@ -342,6 +388,17 @@ class LegacySceneUpgraderTest {
       kinds.add(entity.object().get("kind").stringValue(""));
     }
     return kinds;
+  }
+
+  private static JsonObject find(JsonObject scene, String kind) {
+    for (String array : new String[] {"entities", "actors"}) {
+      for (JsonValue entity : scene.get(array).array()) {
+        if (entity.object().get("kind").stringValue("").equals(kind)) {
+          return entity.object();
+        }
+      }
+    }
+    return fail("No " + kind + " entity in " + scene);
   }
 
   private static String skyModeAfterUpgrade(String mode) {

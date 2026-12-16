@@ -2,9 +2,7 @@ package se.llbit.chunky.world.material;
 
 import se.llbit.chunky.resources.Texture;
 import se.llbit.chunky.world.Material;
-import se.llbit.json.JsonNumber;
 import se.llbit.json.JsonObject;
-import se.llbit.json.JsonValue;
 import se.llbit.math.ColorUtil;
 import se.llbit.math.Ray;
 import se.llbit.math.Vector3;
@@ -57,13 +55,7 @@ public class BeaconBeamMaterial extends Material {
     @Override
     public void loadMaterialProperties(JsonObject json) {
         super.loadMaterialProperties(json);
-        JsonValue color = json.get("color");
-        if (color instanceof JsonNumber) {
-            // compatibility with older scene files
-            updateColor(color.asInt(DEFAULT_COLOR));
-        } else {
-            updateColor(ColorUtil.getRGB(JsonUtil.rgbFromJson(color)));
-        }
+        updateColor(ColorUtil.getRGB(JsonUtil.rgbFromJson(json.get("color"))));
     }
 
     public void saveMaterialProperties(JsonObject json) {
