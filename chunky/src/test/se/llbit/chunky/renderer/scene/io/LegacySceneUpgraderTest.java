@@ -65,6 +65,17 @@ class LegacySceneUpgraderTest {
     assertThat(scene.get("camera")).isEqualTo(parse("{'dof': 8.0}"));
   }
 
+  // Sky
+
+  /** Renamed in {@link Scene#SDF_VERSION} 2. */
+  @Test
+  void skymapFileNameBecomesSkymap() {
+    JsonObject sky = upgrade("{'sky': {'skymapFileName': 'sky.png'}}").get("sky").object();
+
+    assertThat(sky.get("skymap").stringValue(null)).isEqualTo("sky.png");
+    assertThat(sky.get("skymapFileName").isUnknown()).isTrue();
+  }
+
   // Helpers
 
   /** Parses JSON with single quotes so they are readable. */

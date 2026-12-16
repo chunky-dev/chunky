@@ -5,6 +5,7 @@ import se.llbit.json.*;
 import se.llbit.log.Log;
 
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 
 public class SceneUpgrader {
   /**
@@ -51,6 +52,7 @@ public class SceneUpgrader {
   public static JsonObject upgradeLegacySceneJson(JsonObject scene) {
     // Oldest change first.
     upgradeInfDof(scene);
+    renameSkymapFileName(scene);
     return scene;
   }
 
@@ -64,10 +66,28 @@ public class SceneUpgrader {
     });
   }
 
+  /** sky.skymapFileName was renamed to sky.skymap in SDF 2 (1a9e42722). */
+  private static void renameSkymapFileName(JsonObject scene) {
+    withChildObject(scene, "sky", sky ->
+      moveField(sky, "skymapFileName", "skymap", UnaryOperator.identity()));
+  }
+
   private static void withChildObject(JsonObject obj, String childName, Consumer<JsonObject> childConsumer) {
     JsonValue child = obj.get(childName);
     if (child.isObject()) {
       childConsumer.accept(child.asObject());
+    }
+  }
+
+  /**
+   * Removes {@code oldName} applies {@code mapping} and stores the result as {@code newName} replacing existing values.
+   *
+   * <p>Does nothing if {@code oldName} is missing.</p>
+   */
+  private static void moveField(JsonObject object, String oldName, String newName, UnaryOperator<JsonValue> mapping) {
+    JsonMember removed = object.remove(oldName);
+    if (removed != null) {
+      object.set(newName, mapping.apply(removed.getValue()));
     }
   }
 }

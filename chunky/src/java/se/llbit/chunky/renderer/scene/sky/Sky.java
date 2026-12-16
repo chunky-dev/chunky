@@ -709,9 +709,6 @@ public class Sky implements JsonSerializable {
       case SKYMAP_EQUIRECTANGULAR:
       case SKYMAP_ANGULAR: {
         skymapFileName = json.get("skymap").stringValue(skymapFileName);
-        if (skymapFileName.isEmpty()) {
-          skymapFileName = json.get("skymapFileName").stringValue(skymapFileName);
-        }
         break;
       }
       case SKYBOX: {
