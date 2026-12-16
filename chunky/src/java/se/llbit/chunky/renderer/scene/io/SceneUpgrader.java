@@ -1,0 +1,53 @@
+package se.llbit.chunky.renderer.scene.io;
+
+import se.llbit.chunky.renderer.scene.Scene;
+import se.llbit.json.*;
+import se.llbit.log.Log;
+
+public class SceneUpgrader {
+  /**
+   * Upgrades the {@code scene} to the latest {@link Scene#SDF_VERSION}.
+   * @param scene The scene to be upgraded inplace
+   */
+  public static void upgradeSceneJson(JsonObject scene) {
+    // Dear future scene upgrader:
+    //
+    // Scene loading (Scene#importFromJson) should only ever see the current scene json format. This method should take
+    //   any scene and upgrade it to the current latest SDF_VERSION.
+    // Every change to the scene format should mean a bump in SDF_VERSION and an upgrade in this method. It should be
+    //   possible from the __version number alone__ to know what upgrade is needed; no more scanning for which json
+    //   field exists before upgrading (see upgradeLegacySceneJson for the hell).
+    // Each change uses string literals not enums and constants (not constant variables), this is to avoid a future
+    //   change affecting legacy scene conversion. A future upgrader should handle only its expected upgrade, not a
+    //   scene with a mix of old/new upgrades.
+
+    int version = scene.get("sdfVersion").intValue(-1);
+    if (version < 0) {
+      Log.info("Scene format version is missing, assuming this is scene version " + Scene.SDF_VERSION);
+      return;
+    }
+
+    if (version < 11) {
+      upgradeLegacySceneJson(scene);
+    }
+    if (version < 12) {
+      // TODO: in future upgrade to 12 (and remove this comment)
+    }
+  }
+
+  /**
+   * Upgrades scene JSON saved by older versions to {@link Scene#SDF_VERSION} 10, in place.
+   *
+   * <p>Handles {@link Scene#SDF_VERSION} {@code 2}->{@code 10}. Version {@code 1} was NBT and is not supported.</p>
+   *
+   * <p>Many of these changes were made without bumping the version, so each step looks for keys in the old format and
+   * does nothing if it finds none.</p>
+   *
+   * <p>The output must stay in the SDF 10 format independent of what later versions change, so the steps write SDF 10
+   * values as literals instead of using current enums, defaults or serializers.</p>
+   */
+  public static JsonObject upgradeLegacySceneJson(JsonObject scene) {
+    // Oldest change first.
+    return scene;
+  }
+}

@@ -1,0 +1,80 @@
+package se.llbit.chunky.renderer.scene.io;
+
+import org.junit.jupiter.api.Test;
+import se.llbit.chunky.renderer.scene.Scene;
+import se.llbit.json.JsonObject;
+import se.llbit.json.JsonParser;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
+
+/**
+ * Tests give {@link SceneUpgrader} a scene JSON in an old format to be upgraded, or in the latest {@link Scene#SDF_VERSION} 10 format, which
+ * must pass through unchanged.
+ *
+ * <p>The upgrader only ever sees scenes up to {@link Scene#SDF_VERSION} 10, so the tests only use fixed JSON, never JSON saved by the current
+ * code, whose format may change.</p>
+ */
+class LegacySceneUpgraderTest {
+  /** {@link Scene#SDF_VERSION} 10 must pass through unchanged. */
+  @Test
+  void sdf10SceneIsUnchanged() {
+    JsonObject saved = readResource("sdf10-scene.json");
+    JsonObject expected = saved.copy();
+
+    assertThat(SceneUpgrader.upgradeLegacySceneJson(saved)).isEqualTo(expected);
+  }
+
+  /**
+   * "Import settings" passes partial JSON from the settings export to the live scene, so anything
+   * the upgrader adds to it overwrites the scene's current settings.
+   */
+  @Test
+  void settingsExportIsUnchanged() {
+    // What the default export (Fog, Water, Emitters, Sun and Sky) holds for an SDF 10 scene.
+    String settings = "{'sky': {'mode': 'SIMULATED'}, 'transparentSky': false,"
+      + " 'sun': {'drawTexture': true},"
+      + " 'waterOpacity': 0.42, 'waterVisibility': 9.0, 'useCustomWaterColor': false,"
+      + " 'emittersEnabled': false, 'emitterIntensity': 13.0}";
+    assertThat(upgrade(settings)).isEqualTo(parse(settings));
+
+    // Empty settings
+    settings = "{}";
+    assertThat(upgrade(settings)).isEqualTo(parse(settings));
+  }
+
+  // Helpers
+
+  /** Parses JSON with single quotes so they are readable. */
+  private static JsonObject parse(String json) {
+    byte[] bytes = json.replace('\'', '"').getBytes(StandardCharsets.UTF_8);
+    try (JsonParser parser = new JsonParser(new ByteArrayInputStream(bytes))) {
+      return parser.parse().object();
+    } catch (IOException | JsonParser.SyntaxError e) {
+      throw new AssertionError("Invalid JSON in test: " + json, e);
+    }
+  }
+
+  /** Reads a JSON file saved next to this class in the test resources. */
+  private static JsonObject readResource(String name) {
+    try (InputStream in = LegacySceneUpgraderTest.class.getResourceAsStream(name)) {
+      if (in == null) {
+        return fail("Missing test resource " + name);
+      }
+      try (JsonParser parser = new JsonParser(in)) {
+        return parser.parse().object();
+      }
+    } catch (IOException | JsonParser.SyntaxError e) {
+      throw new AssertionError("Could not read test resource " + name, e);
+    }
+  }
+
+  private static JsonObject upgrade(String json) {
+    return SceneUpgrader.upgradeLegacySceneJson(parse(json));
+  }
+}

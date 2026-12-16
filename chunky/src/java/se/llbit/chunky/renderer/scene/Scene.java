@@ -44,6 +44,7 @@ import se.llbit.chunky.renderer.renderdump.RenderDump;
 import se.llbit.chunky.renderer.scene.biome.BiomeBlendingUtility;
 import se.llbit.chunky.renderer.scene.biome.BiomeStructure;
 import se.llbit.chunky.renderer.scene.biome.ChunkBiomeBlendingHelper;
+import se.llbit.chunky.renderer.scene.io.SceneUpgrader;
 import se.llbit.chunky.renderer.scene.sky.Sky;
 import se.llbit.chunky.renderer.scene.sky.Sun;
 import se.llbit.chunky.resources.BitmapImage;
@@ -2876,6 +2877,7 @@ public class Scene implements JsonSerializable {
    * <p>This (re)initializes the sample buffers for the scene.
    */
   public synchronized void importFromJson(JsonObject json) {
+    SceneUpgrader.upgradeSceneJson(json); // Upgrades json in place.
     // The scene is refreshed so that any ongoing renders will restart.
     // We do this in case some setting that requires restart changes.
     // TODO: check if we actually need to reset the scene based on changed settings.
