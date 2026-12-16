@@ -58,6 +58,7 @@ public class SceneUpgrader {
     upgradeSunDrawTexture(scene);
     upgradeWaterHeight(scene);
     upgradeSunEnabled(scene);
+    renameSkymapModes(scene);
     return scene;
   }
 
@@ -143,6 +144,18 @@ public class SceneUpgrader {
       boolean sunEnabled = removeChild(scene, "sunEnabled").boolValue(false);
       scene.add("sunSamplingStrategy", sunEnabled ? "FAST" : "NON_LUMINOUS");
     }
+  }
+
+  /** The SKYMAP_PANORAMIC and SKYMAP_SPHERICAL sky modes were renamed in SDF 9 (#1502). */
+  private static void renameSkymapModes(JsonObject scene) {
+    withChildObject(scene, "sky", sky -> {
+      switch (sky.get("mode").stringValue("")) {
+        case "SKYMAP_PANORAMIC" -> sky.set("mode", new JsonString("SKYMAP_EQUIRECTANGULAR"));
+        case "SKYMAP_SPHERICAL" -> sky.set("mode", new JsonString("SKYMAP_ANGULAR"));
+        default -> {
+        }
+      }
+    });
   }
 
   /**

@@ -166,6 +166,15 @@ class LegacySceneUpgraderTest {
 
   // Sky
 
+  /** Renamed in #1502 ({@link Scene#SDF_VERSION} 9). */
+  @Test
+  void skymapModesAreRenamed() {
+    assertThat(skyModeAfterUpgrade("SKYMAP_PANORAMIC"))
+        .isEqualTo("SKYMAP_EQUIRECTANGULAR");
+    assertThat(skyModeAfterUpgrade("SKYMAP_SPHERICAL"))
+        .isEqualTo("SKYMAP_ANGULAR");
+  }
+
   /** Renamed in {@link Scene#SDF_VERSION} 2. */
   @Test
   void skymapFileNameBecomesSkymap() {
@@ -211,5 +220,10 @@ class LegacySceneUpgraderTest {
       kinds.add(entity.object().get("kind").stringValue(""));
     }
     return kinds;
+  }
+
+  private static String skyModeAfterUpgrade(String mode) {
+    JsonObject scene = upgrade("{'sky': {'mode': '" + mode + "'}}");
+    return scene.get("sky").object().get("mode").stringValue(null);
   }
 }

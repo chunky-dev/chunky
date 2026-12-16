@@ -682,10 +682,6 @@ public class Sky implements JsonSerializable {
       color.x = 0;
       color.y = 0;
       color.z = 0;
-    } else if (json.get("mode").stringValue(mode.name()).equals("SKYMAP_PANORAMIC")) {
-      mode = SkyMode.SKYMAP_EQUIRECTANGULAR;
-    } else if (json.get("mode").stringValue(mode.name()).equals("SKYMAP_SPHERICAL")) {
-      mode = SkyMode.SKYMAP_ANGULAR;
     } else {
       mode = SkyMode.get(json.get("mode").stringValue(mode.name()));
     }
