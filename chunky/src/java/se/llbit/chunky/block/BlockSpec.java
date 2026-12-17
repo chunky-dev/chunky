@@ -30,19 +30,7 @@ public record BlockSpec(Tag tag) implements Comparable<BlockSpec> {
     // a CompoundTag containing a NamedTag with an empty name to store the block name if the block is in a list with
     // other CompundTags. If the block has non-default block state data, then "id" is used for the block name, and
     // "properties" is used for the block state information.
-    String name;
-    if (tag instanceof StringTag) {
-      name = tag.stringValue("unknown:unknown");
-    } else {
-      Tag idTag = tag.get("Name");
-      if (idTag.isError()) {
-        idTag = tag.get("id");
-      }
-      if (idTag.isError()) {
-        idTag = tag.get("");
-      }
-      name = idTag.stringValue("unknown:unknown");
-    }
+    String name = toString();
     for (BlockProvider provider : blockProviders) {
       Block block = provider.getBlockByTag(name, tag);
       if (block != null) {
@@ -77,12 +65,24 @@ public record BlockSpec(Tag tag) implements Comparable<BlockSpec> {
 
   @Override
   public String toString() {
-    return tag.get("Name").stringValue("unknown:unknown");
+    String name;
+    if (tag instanceof StringTag) {
+      name = tag.stringValue("unknown:unknown");
+    } else {
+      Tag idTag = tag.get("Name");
+      if (idTag.isError()) {
+        idTag = tag.get("id");
+      }
+      if (idTag.isError()) {
+        idTag = tag.get("");
+      }
+      name = idTag.stringValue("unknown:unknown");
+    }
+    return name;
   }
 
   @Override
   public int compareTo(BlockSpec o) {
-    return tag.get("Name").stringValue("unknown:unknown")
-        .compareTo(o.tag.get("Name").stringValue("unknown:unknown"));
+    return toString().compareTo(o.toString());
   }
 }
