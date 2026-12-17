@@ -332,11 +332,15 @@ public class Octree implements Intersectable {
    * @return {@code true} if the vector is inside the octree
    */
   public boolean isInside(Vector3 o) {
-    int depth = implementation.getDepth();
-
     int x = (int) QuickMath.floor(o.x);
     int y = (int) QuickMath.floor(o.y);
     int z = (int) QuickMath.floor(o.z);
+
+    return isInside(x, y, z);
+  }
+
+  public boolean isInside(int x, int y, int z) {
+    int depth = implementation.getDepth();
 
     int lx = x >>> depth;
     int ly = y >>> depth;
@@ -481,25 +485,12 @@ public class Octree implements Intersectable {
    */
   @Override
   public boolean closestIntersection(Ray ray, IntersectionRecord intersectionRecord, Scene scene, Random random) {
-    BlockPalette palette = scene.getPalette();
     double distance = 0;
-    IntIntMutablePair typeAndLevel = new IntIntMutablePair(0, 0);
-    Vector3 invDir = new Vector3(
-      1.0 / ray.d.x,
-      1.0 / ray.d.y,
-      1.0 / ray.d.z
-    );
-    Vector3 offset = new Vector3(
-      -ray.o.x * invDir.x,
-      -ray.o.y * invDir.y,
-      -ray.o.z * invDir.z
-    );
-    Vector3 pos = new Vector3(ray.o);
-    Ray testRay = new Ray(ray);
+    Material prevBlock = ray.getCurrentMedium();
 
     // Check if we are in-bounds
     if (!isInside(ray.o)) {
-      if (ray.getCurrentMedium() != Void.INSTANCE && ray.getCurrentMedium() != Air.INSTANCE && ray.getCurrentMedium() != WaterPlaneMaterial.INSTANCE) {
+      if (prevBlock != Void.INSTANCE && prevBlock != Air.INSTANCE && prevBlock != WaterPlaneMaterial.INSTANCE) {
         return false;
       }
       double dist = enterOctree(ray, intersectionRecord);
@@ -509,34 +500,46 @@ public class Octree implements Intersectable {
       distance += dist;
     }
 
+    BlockPalette palette = scene.getPalette();
+    IntIntMutablePair typeAndLevel = new IntIntMutablePair(0, 0);
+
+    // floating point division are slower than multiplication so we cache them
+    // We also try to limit the number of time the ray origin is updated
+    // as it would require to recompute those values
+    double invDx = 1 / ray.d.x;
+    double invDy = 1 / ray.d.y;
+    double invDz = 1 / ray.d.z;
+    double offsetX = -ray.o.x * invDx;
+    double offsetY = -ray.o.y * invDy;
+    double offsetZ = -ray.o.z * invDz;
+
+    Ray testRay = null;
+
     // Marching is done in a top-down fashion: at each step, the octree is descended from the root to find the leaf
     // node the ray is in. Terminating the march is then decided based on the block type in that leaf node. Finally the
     // ray is advanced to the boundary of the current leaf node and the next, ready for the next iteration.
-    Material prevBlock = ray.getCurrentMedium();
     while (true) {
       // Add small offset past the intersection to avoid
       // recursion to the same octree node!
-      pos.set(ray.o);
-      pos.scaleAdd(distance + Constants.OFFSET, ray.d);
-      int bx = (int) Math.floor(pos.x);
-      int by = (int) Math.floor(pos.y);
-      int bz = (int) Math.floor(pos.z);
+      double x = ray.o.x + ray.d.x * (distance + Constants.OFFSET);
+      double y = ray.o.y + ray.d.y * (distance + Constants.OFFSET);
+      double z = ray.o.z + ray.d.z * (distance + Constants.OFFSET);
 
-      if (!isInside(pos)) {
-        Block currentBlock = scene.isUnderWaterPlane(pos) ? WaterPlaneMaterial.INSTANCE : Void.INSTANCE;
+      int bx = (int) QuickMath.floor(x);
+      int by = (int) QuickMath.floor(y);
+      int bz = (int) QuickMath.floor(z);
+
+      if (!isInside(bx, by, bz)) {
+        Block currentBlock = scene.isUnderWaterPlane(x, y, z) ? WaterPlaneMaterial.INSTANCE : Void.INSTANCE;
         if (currentBlock.isSameMaterial(prevBlock)
             || currentBlock == Void.INSTANCE && prevBlock == Air.INSTANCE) {
           return false;
         }
-        testRay.o.set(ray.o);
-        testRay.o.scaleAdd(distance, ray.d);
         intersectionRecord.material = currentBlock;
         currentBlock.getColor(intersectionRecord);
         intersectionRecord.distance = distance;
-        if (currentBlock == WaterPlaneMaterial.INSTANCE) {
-          Ray testRay2 = new Ray(ray);
-          testRay2.o.scaleAdd(intersectionRecord.distance, testRay.d);
-          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+        if (currentBlock == WaterPlaneMaterial.INSTANCE && intersectionRecord.n.y > 0) {
+          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(x, y, z, intersectionRecord, scene.getAnimationTime());
           intersectionRecord.shadeN.set(shadeNormal);
         }
         return true;
@@ -552,7 +555,7 @@ public class Octree implements Intersectable {
 
       // Test intersection
       Block currentBlock = palette.get(type);
-      if (scene.isUnderWaterPlane(pos) && (currentBlock == Air.INSTANCE || currentBlock == Void.INSTANCE)) {
+      if (scene.isUnderWaterPlane(x, y, z) && (currentBlock == Air.INSTANCE || currentBlock == Void.INSTANCE)) {
         currentBlock = WaterPlaneMaterial.INSTANCE;
       }
 
@@ -560,11 +563,16 @@ public class Octree implements Intersectable {
 
       if (!currentBlock.hidden) {
         if (currentBlock.localIntersect) {
-          testRay.o.set(ray.o);
-          testRay.o.scaleAdd(distance, ray.d);
-          testRay.setCurrentMedium(ray.getCurrentMedium());
+          if (testRay == null) {
+            testRay = new Ray();
+            testRay.d.set(ray.d);
+          }
+          testRay.flags = ray.flags;
+          testRay.o.scaleAdd(distance, ray.d, ray.o);
+          testRay.setCurrentMedium(prevBlock);
           if (currentBlock.intersect(testRay, intersectionRecord, scene)) {
             intersectionRecord.distance += distance;
+            ray.setCurrentMedium(prevBlock);
             return true;
           } else {
             intersectionRecord.distance = Double.POSITIVE_INFINITY;
@@ -573,8 +581,11 @@ public class Octree implements Intersectable {
           }
         } else if (!currentBlock.isSameMaterial(prevBlock)) {
           if (!(currentBlock == Void.INSTANCE && prevBlock == Air.INSTANCE || currentBlock == Air.INSTANCE && prevBlock == Void.INSTANCE)) {
-            testRay.o.set(ray.o);
-            testRay.o.scaleAdd(distance, ray.d);
+            if (testRay == null) {
+              testRay = new Ray();
+              testRay.d.set(ray.d);
+            }
+            testRay.o.scaleAdd(distance, ray.d, ray.o);
             TexturedBlockModel.getIntersectionColor(testRay, intersectionRecord);
             intersectionRecord.distance = distance;
             ray.setCurrentMedium(prevBlock);
@@ -593,38 +604,38 @@ public class Octree implements Intersectable {
       // Every side is unconditionally tested because the origin of the ray can be outside the block
       // The computation involves a multiplication and an addition so we could use a fma (need java 9+)
       // but according to measurement, performance are identical
-      double t = (lx << level) * invDir.x + offset.x;
-      if (t > distance + Constants.OFFSET) {
+      double t = (lx << level) * invDx + offsetX;
+      if (t > distance + Constants.EPSILON) {
         tNear = t;
         nx = 1;
       }
-      t = ((lx + 1) << level) * invDir.x + offset.x;
-      if (t < tNear && t > distance + Constants.OFFSET) {
+      t = ((lx + 1) << level) * invDx + offsetX;
+      if (t < tNear && t > distance + Constants.EPSILON) {
         tNear = t;
         nx = -1;
       }
 
-      t = (ly << level) * invDir.y + offset.y;
-      if (t < tNear && t > distance + Constants.OFFSET) {
+      t = (ly << level) * invDy + offsetY;
+      if (t < tNear && t > distance + Constants.EPSILON) {
         tNear = t;
         ny = 1;
         nx = 0;
       }
-      t = ((ly + 1) << level) * invDir.y + offset.y;
-      if (t < tNear && t > distance + Constants.OFFSET) {
+      t = ((ly + 1) << level) * invDy + offsetY;
+      if (t < tNear && t > distance + Constants.EPSILON) {
         tNear = t;
         ny = -1;
         nx = 0;
       }
 
-      t = (lz << level) * invDir.z + offset.z;
-      if (t < tNear && t > distance + Constants.OFFSET) {
+      t = (lz << level) * invDz + offsetZ;
+      if (t < tNear && t > distance + Constants.EPSILON) {
         tNear = t;
         nz = 1;
         nx = ny = 0;
       }
-      t = ((lz + 1) << level) * invDir.z + offset.z;
-      if (t < tNear && t > distance + Constants.OFFSET) {
+      t = ((lz + 1) << level) * invDz + offsetZ;
+      if (t < tNear && t > distance + Constants.EPSILON) {
         tNear = t;
         nz = -1;
         nx = ny = 0;

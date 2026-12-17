@@ -37,6 +37,6 @@ public interface Intersectable {
   }
 
   default boolean closestIntersection(Ray ray, IntersectionRecord intersectionRecord) {
-    return closestIntersection(ray, intersectionRecord, null);
+    return closestIntersection(ray, intersectionRecord, null, null);
   }
 }

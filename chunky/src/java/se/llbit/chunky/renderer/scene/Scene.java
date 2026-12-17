@@ -709,7 +709,9 @@ public class Scene implements Configurable {
     }
 
     if (worldOctree.closestIntersection(ray, intersectionRecord, this)) {
-      if (intersectionRecord.distance <= Constants.EPSILON && ray.getCurrentMedium() != Void.INSTANCE && ray.getCurrentMedium() != Air.INSTANCE && ray.getCurrentMedium() != WaterPlaneMaterial.INSTANCE) {
+      Material prevMat = ray.getCurrentMedium();
+      if (intersectionRecord.distance <= Constants.EPSILON && prevMat != Void.INSTANCE
+          && prevMat != Air.INSTANCE && prevMat != WaterPlaneMaterial.INSTANCE) {
         intersectionRecord.reset();
       } else {
         hit = true;
@@ -717,12 +719,15 @@ public class Scene implements Configurable {
     }
 
     IntersectionRecord intersectionTest = new IntersectionRecord();
-    if (entities.closestIntersection(ray, intersectionTest, this) && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+    if (entities.closestIntersection(ray, intersectionTest, this)
+        && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
       hit = true;
       if (intersectionTest.material == Air.INSTANCE) {
-        Vector3 o = ray.o.rScaleAdd(intersectionTest.distance, ray.d);
-        o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
-        intersectionTest.material = getWorldMaterial(new Ray(o, ray.d));
+        // Exiting sphere; need to get material at exit point.
+        Ray testRay = new Ray(ray);
+        testRay.o.scaleAdd(intersectionTest.distance, testRay.d);
+        testRay.o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
+        intersectionTest.material = getWorldMaterial(testRay);
       }
       intersectionRecord.distance = intersectionTest.distance;
       intersectionRecord.setNormal(intersectionTest);
@@ -732,7 +737,8 @@ public class Scene implements Configurable {
     }
 
     intersectionTest.reset();
-    if (waterPlaneEnabled && waterPlaneIntersection(ray, intersectionTest) && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+    if (waterPlaneEnabled && waterPlaneIntersection(ray, intersectionTest)
+        && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
       hit = true;
       intersectionRecord.distance = intersectionTest.distance;
       intersectionRecord.setNormal(intersectionTest);
@@ -743,7 +749,8 @@ public class Scene implements Configurable {
 
     if (random != null) {
       intersectionTest.reset();
-      if (ray.getCurrentMedium().volumeIntersect(intersectionTest, random) && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+      if (ray.getCurrentMedium().volumeIntersect(intersectionTest, random)
+          && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
         hit = true;
         intersectionRecord.distance = intersectionTest.distance;
         intersectionRecord.setNormal(intersectionTest);
@@ -753,7 +760,8 @@ public class Scene implements Configurable {
       }
 
       intersectionTest.reset();
-      if (fogVolumeStore.closestIntersection(ray, intersectionTest, this, random) && intersectionTest.distance < intersectionRecord.distance) {
+      if (fogVolumeStore.closestIntersection(ray, intersectionTest, this, random)
+          && intersectionTest.distance < intersectionRecord.distance) {
         hit = true;
         intersectionRecord.distance = intersectionTest.distance;
         intersectionRecord.setNormal(intersectionTest);
@@ -764,12 +772,15 @@ public class Scene implements Configurable {
 
       for (CloudLayer cloudLayer : cloudLayers) {
         intersectionTest.reset();
-        if (cloudLayer.closestIntersection(ray, intersectionTest, this, random) && intersectionTest.distance < intersectionRecord.distance) {
+        if (cloudLayer.closestIntersection(ray, intersectionTest, this, random)
+            && intersectionTest.distance < intersectionRecord.distance) {
           hit = true;
           if (intersectionTest.material == Air.INSTANCE) {
-            Vector3 o = ray.o.rScaleAdd(intersectionTest.distance, ray.d);
-            o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
-            intersectionTest.material = getWorldMaterial(new Ray(o, ray.d));
+            // Exiting cloud; need to get material at exit point.
+            Ray ray2 = new Ray(ray);
+            ray2.o.scaleAdd(intersectionTest.distance, ray2.d);
+            ray2.o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
+            intersectionTest.material = getWorldMaterial(ray2);
           }
           intersectionRecord.distance = intersectionTest.distance;
           intersectionRecord.setNormal(intersectionTest);
@@ -780,7 +791,9 @@ public class Scene implements Configurable {
       }
     }
 
-    if (hit && intersectionRecord.material == Air.INSTANCE && isUnderWaterPlane(ray.o.rScaleAdd(intersectionRecord.distance + Constants.OFFSET, ray.d))) {
+    if (hit && intersectionRecord.material == Air.INSTANCE
+        && isUnderWaterPlane(ray.o.rScaleAdd(intersectionRecord.distance
+        + Constants.OFFSET, ray.d))) {
       intersectionRecord.material = WaterPlaneMaterial.INSTANCE;
     }
 
@@ -789,30 +802,40 @@ public class Scene implements Configurable {
 
   private boolean waterPlaneIntersection(Ray ray, IntersectionRecord intersectionRecord) {
     double t = (getEffectiveWaterPlaneHeight() - ray.o.y - origin.y) / ray.d.y;
+    if (t < Constants.EPSILON) {
+      return false;
+    }
+    double posX = ray.o.x + t * ray.d.x;
+    double posY = ray.o.y + t * ray.d.y;
+    double posZ = ray.o.z + t * ray.d.z;
     if (getWaterPlaneChunkClip()) {
-      Vector3 pos = ray.o.rScaleAdd(t, ray.d);
-      if (isChunkLoaded((int)Math.floor(pos.x), (int)Math.floor(pos.y), (int)Math.floor(pos.z))) {
+      if (isChunkLoaded((int)Math.floor(posX), (int)Math.floor(posY), (int)Math.floor(posZ))) {
         return false;
       }
     }
-    if (t > 0) {
-      intersectionRecord.distance = t;
-      // Create a new ray at the intersection position to get the normal.
-      Ray testRay = new Ray(ray);
-      testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-      Vector3 shadeNormal = currentWaterShader.doWaterShading(testRay, intersectionRecord, animationTime);
-      intersectionRecord.shadeN.set(shadeNormal);
-      if (ray.d.y < 0) {
-        WaterPlaneMaterial.INSTANCE.getColor(intersectionRecord);
-        intersectionRecord.n.set(0, 1, 0);
-        intersectionRecord.material = WaterPlaneMaterial.INSTANCE;
-      } else if (ray.d.y > 0) {
-        Air.INSTANCE.getColor(intersectionRecord);
-        intersectionRecord.n.set(0, -1, 0);
-        intersectionRecord.shadeN.scale(-1);
-        intersectionRecord.material = Air.INSTANCE;
-      } else {
-        return false;
+    intersectionRecord.distance = t;
+    Vector3 shadeNormal = currentWaterShader.doWaterShading(posX, posY, posZ, intersectionRecord, animationTime);
+    intersectionRecord.shadeN.set(shadeNormal);
+    if (ray.d.y < 0) {
+      WaterPlaneMaterial.INSTANCE.getColor(intersectionRecord);
+      intersectionRecord.n.set(0, 1, 0);
+      intersectionRecord.material = WaterPlaneMaterial.INSTANCE;
+    } else if (ray.d.y > 0) {
+      Air.INSTANCE.getColor(intersectionRecord);
+      intersectionRecord.n.set(0, -1, 0);
+      intersectionRecord.shadeN.scale(-1);
+      intersectionRecord.material = Air.INSTANCE;
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  public boolean isUnderWaterPlane(double x, double y, double z) {
+    if (waterPlaneEnabled && y + origin.y < getEffectiveWaterPlaneHeight()) {
+      if (waterPlaneChunkClip) {
+        return !isChunkLoaded((int) QuickMath.floor(x), (int) QuickMath.floor(y),
+            (int) QuickMath.floor(z));
       }
       return true;
     }
@@ -820,14 +843,7 @@ public class Scene implements Configurable {
   }
 
   public boolean isUnderWaterPlane(Vector3 pos) {
-    if (waterPlaneEnabled && pos.y + origin.y < getEffectiveWaterPlaneHeight()) {
-      if (waterPlaneChunkClip) {
-        return !isChunkLoaded((int) Math.floor(pos.x), (int) Math.floor(pos.y),
-            (int) Math.floor(pos.z));
-      }
-      return true;
-    }
-    return false;
+    return isUnderWaterPlane(pos.x, pos.y, pos.z);
   }
 
   public Block waterPlaneMaterial(Vector3 pos) {
@@ -1551,6 +1567,8 @@ public class Scene implements Configurable {
       buildFogVolumeBVH(task);
     }
     Log.info(String.format("Loaded %d chunks", numChunks));
+
+    importMaterials();
 
     if (palette != null) {
       Set<String> unsupported = palette.getUnsupportedBlocks();
@@ -3095,6 +3113,7 @@ public class Scene implements Configurable {
     copyState(newScene, false);
     copyTransients(newScene);
     moveCameraToCenter();
+    ExtraMaterials.loadDefaultMaterialProperties();
     forceReset = true;
     resetReason = ResetReason.SETTINGS_CHANGED;
     mode = RenderMode.PREVIEW;
