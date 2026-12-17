@@ -69,9 +69,9 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
   @Override
   public boolean closestIntersection(Ray ray, IntersectionRecord intersectionRecord, Scene scene,
       Random random) {
-    Pair<Boolean, Boolean> intersection = cloudIntersection(ray, intersectionRecord, scene);
-    boolean hit = intersection.thing1;
-    boolean inCloud = intersection.thing2;
+    int intersection = cloudIntersection(ray, intersectionRecord, scene);
+    boolean hit = (intersection & 2) != 0;
+    boolean inCloud = (intersection & 1) != 0;
     if (hit) {
       if (inCloud) {
         intersectionRecord.n.scale(-1);
@@ -95,7 +95,7 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
    * <code>pair.thing1</code>: <code>true</code> if the ray intersected a cloud.
    * <code>pair.thing2</code>: <code>true</code> if the ray origin is inside a cloud.
    */
-  private Pair<Boolean, Boolean> cloudIntersection(Ray ray, IntersectionRecord intersectionRecord, Scene scene) {
+  private int cloudIntersection(Ray ray, IntersectionRecord intersectionRecord, Scene scene) {
     double ox = ray.o.x + scene.origin.x;
     double oy = ray.o.y + scene.origin.y;
     double oz = ray.o.z + scene.origin.z;
@@ -110,7 +110,7 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
     if (oy < offsetY || oy > cloudTop) {
       if (Math.abs(ray.d.y) < Constants.EPSILON) {
         // ignore almost horizontal intersections that result in huge t_offset and negative t (issue #1664)
-        return new Pair<>(false, false);
+        return 0b00;
       }
       if (ray.d.y > 0) {
         t_offset = (offsetY - oy) / ray.d.y;
@@ -118,14 +118,17 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
         t_offset = (cloudTop - oy) / ray.d.y;
       }
       if (t_offset < 0) {
-        return new Pair<>(false, false);
+        return 0b00;
       }
       // Ray is entering cloud.
       if (inCloud((ray.d.x * t_offset + ox) * invSizeX + offsetX,
           (ray.d.z * t_offset + oz) * invSizeZ + offsetZ)) {
+        if (t_offset > intersectionRecord.distance - Constants.EPSILON) {
+          return 0b00;
+        }
         intersectionRecord.setNormal(0, -Math.signum(ray.d.y), 0);
         intersectionRecord.distance = t_offset;
-        return new Pair<>(true, false);
+        return 0b10;
       }
     } else if (inCloud(ox * invSizeX + offsetX, oz * invSizeZ + offsetZ)) {
       target = 0;
@@ -135,9 +138,6 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
       tExit = (cloudTop - oy) / ray.d.y - t_offset;
     } else {
       tExit = (offsetY - oy) / ray.d.y - t_offset;
-    }
-    if (intersectionRecord.distance < tExit) {
-      tExit = intersectionRecord.distance;
     }
     double x0 = (ox + ray.d.x * t_offset) * invSizeX + offsetX;
     double z0 = (oz + ray.d.z * t_offset) * invSizeZ + offsetZ;
@@ -242,15 +242,18 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
     int ny = 0;
     if (target == 1) {
       if (t > tExit) {
-        return new Pair<>(false, false);
+        return 0b00;
       }
       if (nx == 0 && ny == 0 && nz == 0) {
         // fix ray.n being set to zero (issue #643)
-        return new Pair<>(false, false);
+        return 0b00;
+      }
+      if (t + t_offset > intersectionRecord.distance - Constants.EPSILON) {
+        return 0b00;
       }
       intersectionRecord.setNormal(nx, ny, nz);
       intersectionRecord.distance = t + t_offset;
-      return new Pair<>(true, false);
+      return 0b10;
     } else {
       if (t > tExit) {
         nx = 0;
@@ -263,11 +266,14 @@ public class CloudLayer implements Intersectable, Configurable, HasControls {
       }
       if (nx == 0 && ny == 0 && nz == 0) {
         // fix ray.n being set to zero (issue #643)
-        return new Pair<>(false, false);
+        return 0b00;
+      }
+      if (t > intersectionRecord.distance - Constants.EPSILON) {
+        return 0b00;
       }
       intersectionRecord.setNormal(nx, ny, nz);
       intersectionRecord.distance = t;
-      return new Pair<>(true, true);
+      return 0b11;
     }
   }
 

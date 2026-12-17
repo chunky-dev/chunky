@@ -164,16 +164,10 @@ public class FogVolumeStore implements Intersectable, JsonSerializable, Configur
   public boolean closestIntersection(Ray ray, IntersectionRecord intersectionRecord, Scene scene, Random random) {
     boolean hit = fogVolumeBVH.closestIntersection(ray, intersectionRecord, scene, random);
 
-    IntersectionRecord intersectionTest = new IntersectionRecord();
     for (ContinuousFogVolume fogVolume : continuousFogVolumes) {
-      if (fogVolume.closestIntersection(ray, intersectionTest, scene, random) && intersectionTest.distance < intersectionRecord.distance) {
+      if (fogVolume.closestIntersection(ray, intersectionRecord, scene, random)) {
         hit = true;
-        intersectionRecord.distance = intersectionTest.distance;
-        intersectionRecord.material = intersectionTest.material;
-        intersectionRecord.color.set(intersectionTest.color);
-        intersectionRecord.flags = intersectionTest.flags;
       }
-      intersectionTest.reset();
     }
 
     return hit;

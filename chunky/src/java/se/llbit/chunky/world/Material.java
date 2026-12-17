@@ -394,7 +394,11 @@ public abstract class Material {
       return false;
     }
 
-    intersectionRecord.distance = fogDistance(volumeDensity, random);
+    double distance = fogDistance(volumeDensity, random);
+    if (distance > intersectionRecord.distance - Constants.EPSILON) {
+      return false;
+    }
+    intersectionRecord.distance = distance;
     intersectionRecord.material = this;
     intersectionRecord.color.set(volumeColor.x, volumeColor.y, volumeColor.z, 1);
     intersectionRecord.setVolumeIntersect(true);

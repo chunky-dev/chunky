@@ -718,75 +718,60 @@ public class Scene implements Configurable {
       }
     }
 
-    IntersectionRecord intersectionTest = new IntersectionRecord();
-    if (entities.closestIntersection(ray, intersectionTest, this)
-        && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+    int prevFlags = intersectionRecord.flags;
+    intersectionRecord.flags = 0;
+    if (entities.closestIntersection(ray, intersectionRecord, this)) {
       hit = true;
-      if (intersectionTest.material == Air.INSTANCE) {
+      if (intersectionRecord.material == Air.INSTANCE) {
         // Exiting sphere; need to get material at exit point.
         Ray testRay = new Ray(ray);
-        testRay.o.scaleAdd(intersectionTest.distance, testRay.d);
-        testRay.o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
-        intersectionTest.material = getWorldMaterial(testRay);
+        testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
+        testRay.o.scaleAdd(-Constants.OFFSET, intersectionRecord.n);
+        intersectionRecord.material = getWorldMaterial(testRay);
       }
-      intersectionRecord.distance = intersectionTest.distance;
-      intersectionRecord.setNormal(intersectionTest);
-      intersectionRecord.color.set(intersectionTest.color);
-      intersectionRecord.material = intersectionTest.material;
-      intersectionRecord.flags = intersectionTest.flags;
+    } else {
+      intersectionRecord.flags = prevFlags;
     }
 
-    intersectionTest.reset();
-    if (waterPlaneEnabled && waterPlaneIntersection(ray, intersectionTest)
-        && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+    prevFlags = intersectionRecord.flags;
+    intersectionRecord.flags = 0;
+    if (waterPlaneEnabled && waterPlaneIntersection(ray, intersectionRecord)) {
       hit = true;
-      intersectionRecord.distance = intersectionTest.distance;
-      intersectionRecord.setNormal(intersectionTest);
-      intersectionRecord.color.set(intersectionTest.color);
-      intersectionRecord.material = intersectionTest.material;
-      intersectionRecord.flags = intersectionTest.flags;
+    } else {
+      intersectionRecord.flags = prevFlags;
     }
 
     if (random != null) {
-      intersectionTest.reset();
-      if (ray.getCurrentMedium().volumeIntersect(intersectionTest, random)
-          && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+      prevFlags = intersectionRecord.flags;
+      intersectionRecord.flags = 0;
+      if (ray.getCurrentMedium().volumeIntersect(intersectionRecord, random)) {
         hit = true;
-        intersectionRecord.distance = intersectionTest.distance;
-        intersectionRecord.setNormal(intersectionTest);
-        intersectionRecord.color.set(intersectionTest.color);
-        intersectionRecord.material = intersectionTest.material;
-        intersectionRecord.flags = intersectionTest.flags;
+      } else {
+        intersectionRecord.flags = prevFlags;
       }
 
-      intersectionTest.reset();
-      if (fogVolumeStore.closestIntersection(ray, intersectionTest, this, random)
-          && intersectionTest.distance < intersectionRecord.distance) {
+      prevFlags = intersectionRecord.flags;
+      intersectionRecord.flags = 0;
+      if (fogVolumeStore.closestIntersection(ray, intersectionRecord, this, random)) {
         hit = true;
-        intersectionRecord.distance = intersectionTest.distance;
-        intersectionRecord.setNormal(intersectionTest);
-        intersectionRecord.color.set(intersectionTest.color);
-        intersectionRecord.material = intersectionTest.material;
-        intersectionRecord.flags = intersectionTest.flags;
+      } else {
+        intersectionRecord.flags = prevFlags;
       }
 
       for (CloudLayer cloudLayer : cloudLayers) {
-        intersectionTest.reset();
-        if (cloudLayer.closestIntersection(ray, intersectionTest, this, random)
-            && intersectionTest.distance < intersectionRecord.distance) {
+        prevFlags = intersectionRecord.flags;
+        intersectionRecord.flags = 0;
+        if (cloudLayer.closestIntersection(ray, intersectionRecord, this, random)) {
           hit = true;
-          if (intersectionTest.material == Air.INSTANCE) {
+          if (intersectionRecord.material == Air.INSTANCE) {
             // Exiting cloud; need to get material at exit point.
             Ray ray2 = new Ray(ray);
-            ray2.o.scaleAdd(intersectionTest.distance, ray2.d);
-            ray2.o.scaleAdd(-Constants.OFFSET, intersectionTest.n);
-            intersectionTest.material = getWorldMaterial(ray2);
+            ray2.o.scaleAdd(intersectionRecord.distance, ray2.d);
+            ray2.o.scaleAdd(-Constants.OFFSET, intersectionRecord.n);
+            intersectionRecord.material = getWorldMaterial(ray2);
           }
-          intersectionRecord.distance = intersectionTest.distance;
-          intersectionRecord.setNormal(intersectionTest);
-          intersectionRecord.color.set(intersectionTest.color);
-          intersectionRecord.material = intersectionTest.material;
-          intersectionRecord.flags = intersectionTest.flags;
+        } else {
+          intersectionRecord.flags = prevFlags;
         }
       }
     }
@@ -802,16 +787,15 @@ public class Scene implements Configurable {
 
   private boolean waterPlaneIntersection(Ray ray, IntersectionRecord intersectionRecord) {
     double t = (getEffectiveWaterPlaneHeight() - ray.o.y - origin.y) / ray.d.y;
-    if (t < Constants.EPSILON) {
+    if (t < Constants.EPSILON || t > intersectionRecord.distance - Constants.EPSILON) {
       return false;
     }
     double posX = ray.o.x + t * ray.d.x;
     double posY = ray.o.y + t * ray.d.y;
     double posZ = ray.o.z + t * ray.d.z;
-    if (getWaterPlaneChunkClip()) {
-      if (isChunkLoaded((int)Math.floor(posX), (int)Math.floor(posY), (int)Math.floor(posZ))) {
-        return false;
-      }
+    if (getWaterPlaneChunkClip()
+        && isChunkLoaded((int) QuickMath.floor(posX), (int) QuickMath.floor(posY), (int) QuickMath.floor(posZ))) {
+      return false;
     }
     intersectionRecord.distance = t;
     Vector3 shadeNormal = currentWaterShader.doWaterShading(posX, posY, posZ, intersectionRecord, animationTime);
