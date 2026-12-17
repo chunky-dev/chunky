@@ -78,7 +78,10 @@ public class PathTracer implements RayTracer {
 
         ray.o.scaleAdd(intersectionRecord.distance, ray.d);
 
-        ray.getCurrentMedium().absorption(throughput, intersectionRecord.distance);
+        Material prevMat = ray.getCurrentMedium();
+        if (prevMat.absorption > 0 && !prevMat.absorptionColor.nearZero()) {
+          prevMat.absorption(throughput, intersectionRecord.distance);
+        }
 
         int prevFlags = ray.flags; // saving this for emitter sampling
 
@@ -96,7 +99,7 @@ public class PathTracer implements RayTracer {
         // Sun sampling
 
         if (scene.sunSamplingStrategy.doSunSampling()
-          && (ray.isDiffuse() || state.intersectionRecord.isVolumeIntersect())) {
+          && (ray.isDiffuse() || intersectionRecord.isVolumeIntersect())) {
           doSunSampling(scene, state, i);
         }
 
@@ -107,7 +110,7 @@ public class PathTracer implements RayTracer {
         // realistic model color would depend on viewing angle and sun color/position.
         if (intersectionRecord.distance > 0
           && scene.fog.isFogEnabled()
-          && (ray.getCurrentMedium() == Air.INSTANCE || ray.getCurrentMedium() == Void.INSTANCE)) {
+          && (prevMat == Air.INSTANCE || prevMat == Void.INSTANCE)) {
           sampleFog(scene, state, ox, od, i);
         }
 
