@@ -138,7 +138,7 @@ public class FractalNoiseConfig implements Configurable, HasControls {
     return this.offset.z;
   }
 
-  public double calculate(float x, float y, float z) {
+  public double calculate(double x, double y, double z) {
     double value = 0;
     double amplitude = this.amplitude;
     double frequency = this.frequency;
@@ -155,7 +155,7 @@ public class FractalNoiseConfig implements Configurable, HasControls {
     return value;
   }
 
-  public double calculate(float x, float y, float z, double minValue) {
+  public double calculate(double x, double y, double z, double minValue) {
     double value = 0;
     double amplitude = this.amplitude;
     double frequency = this.frequency;

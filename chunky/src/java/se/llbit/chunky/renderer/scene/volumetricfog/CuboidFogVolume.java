@@ -80,13 +80,13 @@ public class CuboidFogVolume extends DiscreteFogVolume {
       if (noiseConfig.useNoise) {
         o.scaleAdd(dist, ray.d);
         if (noiseConfig.cutoff) {
-          double noiseValue = noiseConfig.calculate((float) o.x, (float) o.y, (float) o.z, noiseConfig.lowerThreshold);
+          double noiseValue = noiseConfig.calculate(o.x, o.y, o.z, noiseConfig.lowerThreshold);
           if (noiseValue < noiseConfig.lowerThreshold || noiseValue > noiseConfig.upperThreshold) {
             distance += dist;
             continue;
           }
         } else {
-          double noiseValue = noiseConfig.calculate((float) o.x, (float) o.y, (float) o.z);
+          double noiseValue = noiseConfig.calculate(o.x, o.y, o.z);
           if (random.nextDouble(noiseConfig.lowerThreshold, noiseConfig.upperThreshold + Constants.EPSILON) > noiseValue) {
             distance += dist;
             continue;
