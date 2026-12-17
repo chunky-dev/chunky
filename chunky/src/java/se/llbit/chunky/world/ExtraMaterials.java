@@ -66,6 +66,9 @@ public class ExtraMaterials {
     CalibratedSculkSensorAmethyst.inactiveMaterial.restoreDefaults();
 
     WaterPlaneMaterial.INSTANCE.restoreDefaults();
+    WaterPlaneMaterial.INSTANCE.ior = 1.333f;
+    WaterPlaneMaterial.INSTANCE.alpha = 0;
+
     SporeBlossom.blossomMaterial.restoreDefaults();
     SporeBlossom.baseMaterial.restoreDefaults();
 

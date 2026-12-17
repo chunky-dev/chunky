@@ -13,10 +13,4 @@ public class WaterPlaneMaterial extends Block {
   private WaterPlaneMaterial() {
     super("water_plane", SolidColorTexture.EMPTY);
   }
-
-  @Override
-  public void restoreDefaults() {
-    ior = 1.333f;
-    alpha = 0f;
-  }
 }
