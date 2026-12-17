@@ -23,7 +23,7 @@ import se.llbit.util.Configurable;
 import se.llbit.util.HasControls;
 
 public interface WaterShader extends Configurable, HasControls {
-  Vector3 doWaterShading(Ray ray, IntersectionRecord intersectionRecord, double animationTime);
+  Vector3 doWaterShading(double posX, double posY, double posZ, IntersectionRecord intersectionRecord, double animationTime);
 
   void set(WaterShader other);
 }

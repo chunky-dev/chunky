@@ -53,10 +53,10 @@ public class LegacyWaterShader implements WaterShader {
    * Displace the normal using the water displacement map.
    */
   @Override
-  public Vector3 doWaterShading(Ray ray, IntersectionRecord intersectionRecord, double animationTime) {
+  public Vector3 doWaterShading(double posX, double posY, double posZ, IntersectionRecord intersectionRecord, double animationTime) {
     int w = (1 << 4);
-    double ox = (ray.o.x + offset.x) / scale.x;
-    double oz = (ray.o.z + offset.y) / scale.y;
+    double ox = (posX + offset.x) / scale.x;
+    double oz = (posZ + offset.y) / scale.y;
     double x = ox / w - QuickMath.floor(ox / w);
     double z = oz / w - QuickMath.floor(oz / w);
     int u = (int) (x * normalMapW - Constants.EPSILON);

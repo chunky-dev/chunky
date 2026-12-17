@@ -52,9 +52,8 @@ public abstract class LeavesBase extends AbstractModelBlock {
         intersectionRecord.material = (scene.waterPlaneMaterial(ray.o.rScaleAdd(intersectionRecord.distance, ray.d)));
         intersectionRecord.material.getColor(intersectionRecord);
 
-        Ray testRay = new Ray(ray);
-        testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-        Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+        Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+        Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
         intersectionRecord.shadeN.set(shadeNormal);
 
         intersectionRecord.n.scale(-1);
@@ -80,9 +79,8 @@ public abstract class LeavesBase extends AbstractModelBlock {
         intersectionRecord.flags = 0;
 
         if (intersectionRecord.n.y > 0) {
-          Ray testRay = new Ray(ray);
-          testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+          Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
           intersectionRecord.shadeN.set(shadeNormal);
         }
         return true;

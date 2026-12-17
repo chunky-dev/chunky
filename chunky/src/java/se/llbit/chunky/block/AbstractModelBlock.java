@@ -163,12 +163,11 @@ public abstract class AbstractModelBlock extends MinecraftBlock implements Model
         intersectionRecord.distance = waterIntersect.distance;
         intersectionRecord.setNormal(waterIntersect);
 
-        Ray testRay = new Ray(ray);
-        testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-        intersectionRecord.material = scene.waterPlaneMaterial(testRay.o);
+        Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+        intersectionRecord.material = scene.waterPlaneMaterial(pos);
         intersectionRecord.material.getColor(intersectionRecord);
 
-        Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+        Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
         intersectionRecord.shadeN.set(shadeNormal);
 
         intersectionRecord.n.scale(-1);
@@ -208,9 +207,8 @@ public abstract class AbstractModelBlock extends MinecraftBlock implements Model
 
         if (intersectionRecord.n.y > 0) {
           // Add water shading.
-          Ray testRay = new Ray(ray);
-          testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+          Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+          Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
           intersectionRecord.shadeN.set(shadeNormal);
         }
         return true;

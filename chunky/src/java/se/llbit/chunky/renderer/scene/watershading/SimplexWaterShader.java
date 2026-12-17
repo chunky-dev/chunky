@@ -44,7 +44,7 @@ public class SimplexWaterShader implements WaterShader {
 
 
   @Override
-  public Vector3 doWaterShading(Ray ray, IntersectionRecord intersectionRecord, double animationTime) {
+  public Vector3 doWaterShading(double posX, double posY, double posZ, IntersectionRecord intersectionRecord, double animationTime) {
     double frequency = baseFrequency;
     double amplitude = baseAmplitude;
 
@@ -52,10 +52,10 @@ public class SimplexWaterShader implements WaterShader {
     double ddz = 0;
 
     for(int i = 0; i < iterations; ++i) {
-      noise.calculate((float)(ray.o.x * frequency), (float)(ray.o.z * frequency), (float)(animationTime * animationSpeed));
+      noise.calculate((float)(posX * frequency), (float)(posZ * frequency), (float)(animationTime * animationSpeed));
       noise.calculate(
-        (float) ((ray.o.x + offset.x) / scale.x * frequency),
-        (float) ((ray.o.z + offset.y) / scale.y * frequency),
+        (float) ((posX + offset.x) / scale.x * frequency),
+        (float) ((posZ + offset.y) / scale.y * frequency),
         (float) (animationTime * animationSpeed)
       );
       double ddxNext = ddx - amplitude * noise.ddx;

@@ -418,12 +418,11 @@ public class CauldronModel {
     if (water != null && water.closestIntersection(ray, intersectionRecord)) {
       hit = true;
       intersectionRecord.setNormal(water.n);
-      Ray testRay = new Ray(ray);
-      testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-      Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+      Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+      Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
       intersectionRecord.shadeN.set(shadeNormal);
       if (ray.d.dot(water.n) > 0) {
-        intersectionRecord.material = scene.waterPlaneMaterial(testRay.o);
+        intersectionRecord.material = scene.waterPlaneMaterial(pos);
         intersectionRecord.material.getColor(intersectionRecord);
         intersectionRecord.n.scale(-1);
         intersectionRecord.shadeN.scale(-1);

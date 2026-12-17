@@ -296,10 +296,8 @@ public class WaterModel {
         intersectionRecord.setNormal(n);
         return true;
       }
-      // Create a new ray at the intersection position to get the normal.
-      Ray testRay = new Ray(ray);
-      testRay.o.scaleAdd(intersectionRecord.distance, testRay.d);
-      Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(testRay, intersectionRecord, scene.getAnimationTime());
+      Vector3 pos = ray.o.rScaleAdd(intersectionRecord.distance, ray.d);
+      Vector3 shadeNormal = scene.getCurrentWaterShader().doWaterShading(pos.x, pos.y, pos.z, intersectionRecord, scene.getAnimationTime());
       intersectionRecord.shadeN.set(shadeNormal);
 
       if (ray.d.dot(intersectionRecord.n) > 0) {

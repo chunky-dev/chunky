@@ -23,7 +23,7 @@ import se.llbit.math.Vector3;
 
 public class StillWaterShader implements WaterShader {
   @Override
-  public Vector3 doWaterShading(Ray ray, IntersectionRecord intersectionRecord, double animationTime) {
+  public Vector3 doWaterShading(double posX, double posY, double posZ, IntersectionRecord intersectionRecord, double animationTime) {
     return new Vector3(intersectionRecord.n);
   }
 
