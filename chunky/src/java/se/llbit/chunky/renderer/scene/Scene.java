@@ -566,9 +566,11 @@ public class Scene implements Configurable {
       }
 
       if (sdfVersion < SDF_VERSION) {
-        Log.warn("Old scene version detected! The scene may not have been loaded correctly.");
+        Log.warn("Scene " + sceneName + " uses older scene format version " + sdfVersion
+          + " (current version: " + SDF_VERSION + "). The scene may not have been loaded correctly.");
       } else if (sdfVersion > SDF_VERSION) {
-        Log.warn("This scene was created with a newer version of Chunky! The scene may not have been loaded correctly.");
+        Log.warn("Scene " + sceneName + " uses newer scene format version " + sdfVersion
+          + " (current version: " + SDF_VERSION + "). The scene may not have been loaded correctly.");
       }
 
       // Load the configured skymap file.
@@ -2167,19 +2169,21 @@ public class Scene implements Configurable {
   }
 
   /**
-   * Usually the same as getBranchCount, but reduces branch count to 1 for first few SPP.
+   * Usually the same as getBranchCount, but reduces branch count to 1 for first few SPP
+   * and limits it to the samples remaining at the end to not overshoot the target.
    *
    * @return The current "true" branch count
    */
   public int getCurrentBranchCount() {
+    int remaining = Math.max(1, sppTarget - spp);
     if(spp < branchCount) {
       if(spp <= Math.sqrt(branchCount)) { // This is arbitrary, but should be a good compromise in most cases
         return 1;
       } else {
-        return branchCount - spp;
+        return Math.min(branchCount - spp, remaining);
       }
     } else {
-      return branchCount;
+      return Math.min(branchCount, remaining);
     }
   }
 
@@ -3117,7 +3121,7 @@ public class Scene implements Configurable {
       JsonObject json = parser.parse().object();
       fromJson(json);
     } catch (JsonParser.SyntaxError e) {
-      throw new IOException("JSON syntax error");
+      throw new IOException("Invalid JSON in scene description: " + e.getMessage(), e);
     }
   }
 
