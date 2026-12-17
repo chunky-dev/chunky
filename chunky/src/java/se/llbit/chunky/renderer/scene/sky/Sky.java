@@ -247,7 +247,7 @@ public class Sky implements JsonSerializable {
             c1 = gradient.get(x + 1);
             xx = (pos - c0.w) / (c1.w - c0.w);
           }
-          xx = 0.5 * (Math.sin(Math.PI * xx - Constants.HALF_PI) + 1);
+          xx = 0.5 * (FastMath.sin(Math.PI * xx - Constants.HALF_PI) + 1);
           double a = 1 - xx;
           double b = xx;
           intersectionRecord.color.set(a * c0.x + b * c1.x, a * c0.y + b * c1.y, a * c0.z + b * c1.z, 1);

@@ -356,19 +356,19 @@ public abstract class Material {
   }
 
   public double getPerceptualSmoothness() {
-    return 1 - Math.sqrt(roughness);
+    return 1 - FastMath.sqrt(roughness);
   }
 
   public void setPerceptualSmoothness(double perceptualSmoothness) {
-    roughness = (float) Math.pow(1 - perceptualSmoothness, 2);
+    roughness = (float) FastMath.pow(1 - perceptualSmoothness, 2);
   }
 
   public double getPerceptualTransmissionSmoothness() {
-    return 1 - Math.sqrt(transmissionRoughness);
+    return 1 - FastMath.sqrt(transmissionRoughness);
   }
 
   public void setPerceptualTransmissionSmoothness(double perceptualTransmissionSmoothness) {
-    transmissionRoughness = (float) Math.pow(1 - perceptualTransmissionSmoothness, 2);
+    transmissionRoughness = (float) FastMath.pow(1 - perceptualTransmissionSmoothness, 2);
   }
 
   /**
@@ -383,7 +383,7 @@ public abstract class Material {
     if (emitterMappingReferenceColors == null) {
       emitterMappingReferenceColors = new ArrayList<>();
     }
-    emitterMappingReferenceColors.add(new Vector4(Math.pow(r/255, Scene.DEFAULT_GAMMA), Math.pow(g/255, Scene.DEFAULT_GAMMA), Math.pow(b/255, Scene.DEFAULT_GAMMA), delta));
+    emitterMappingReferenceColors.add(new Vector4(FastMath.pow(r/255, Scene.DEFAULT_GAMMA), FastMath.pow(g/255, Scene.DEFAULT_GAMMA), FastMath.pow(b/255, Scene.DEFAULT_GAMMA), delta));
   }
 
   /**
@@ -418,9 +418,6 @@ public abstract class Material {
    * @param distance The distance the ray has travelled through this material.
    */
   public void absorption(Vector3 color, double distance) {
-    if (absorption < Constants.EPSILON) {
-      return;
-    }
     color.x *= FastMath.exp((1 - absorptionColor.x) * absorption * -distance);
     color.y *= FastMath.exp((1 - absorptionColor.y) * absorption * -distance);
     color.z *= FastMath.exp((1 - absorptionColor.z) * absorption * -distance);
@@ -434,7 +431,7 @@ public abstract class Material {
    * @param scene The scene state.
    */
   public void doEmitterMapping(Vector3 emittance, Vector4 color, Scene scene) {
-    double exp = Math.max(scene.getEmitterMappingExponent() + emitterMappingOffset, 0);
+    double exp = FastMath.max(scene.getEmitterMappingExponent() + emitterMappingOffset, 0);
     EmitterMappingType emitterMappingType = this.emitterMappingType == EmitterMappingType.NONE ? scene.getEmitterMappingType() : this.emitterMappingType;
 
     boolean emit = !useReferenceColors;
@@ -445,13 +442,13 @@ public abstract class Material {
       }
 
       for (Vector4 referenceColor : emitterMappingReferenceColors) {
-        emit |= (Math.max(Math.abs(color.x - referenceColor.x), Math.max(Math.abs(color.y - referenceColor.y), Math.abs(color.z - referenceColor.z))) <= referenceColor.w);
+        emit |= (FastMath.max(FastMath.abs(color.x - referenceColor.x), FastMath.max(FastMath.abs(color.y - referenceColor.y), FastMath.abs(color.z - referenceColor.z))) <= referenceColor.w);
       }
     }
     if (emit) {
       switch (emitterMappingType) {
         case BRIGHTEST_CHANNEL:
-          double val = FastMath.pow(Math.max(color.x, Math.max(color.y, color.z)), exp);
+          double val = FastMath.pow(FastMath.max(color.x, FastMath.max(color.y, color.z)), exp);
           emittance.set(color.x * val, color.y * val, color.z * val);
           break;
         case INDEPENDENT_CHANNELS:
@@ -502,9 +499,11 @@ public abstract class Material {
         }
         tintColor(intersectionRecord.color, metalness, specularColor);
         ray.setSpecular(true);
-        Vector4 emittanceColor1 = new Vector4(intersectionRecord.color);
-        tintColor(emittanceColor1, 1, emittanceColor);
-        doEmitterMapping(emittance, emittanceColor1, scene);
+        if (this.emittance * scene.getEmitterIntensity() > Constants.EPSILON && !emittanceColor.nearZero()) {
+          Vector4 emittanceColor1 = new Vector4(intersectionRecord.color);
+          doEmitterMapping(emittance, emittanceColor1, scene);
+          tintColor(emittance, 1, emittanceColor);
+        }
       } else {
         // Lambertian reflection
         if (random.nextDouble() < subSurfaceScattering) {
@@ -520,26 +519,24 @@ public abstract class Material {
         tintColor(intersectionRecord.color, 1, diffuseColor);
         ray.setDiffuse(true);
         ray.setIndirect(true);
-        Vector4 emittanceColor1 = new Vector4(intersectionRecord.color);
-        tintColor(emittanceColor1, 1, emittanceColor);
-        doEmitterMapping(emittance, emittanceColor1, scene);
+        if (this.emittance * scene.getEmitterIntensity() > Constants.EPSILON && !emittanceColor.nearZero()) {
+          Vector4 emittanceColor1 = new Vector4(intersectionRecord.color);
+          doEmitterMapping(emittance, emittanceColor1, scene);
+          tintColor(emittance, 1, emittanceColor);
+        }
       }
     } else {
       // Transmission / Refraction
       if (FastMath.abs(n2 - n1) > Constants.EPSILON) {
         // Refraction / Total internal reflection
-        boolean front_face = ray.d.dot(intersectionRecord.shadeN) < 0.0;
-        double ri = (front_face) ? (n1 / n2) : (n2 / n1);
+        double ri = n1 / n2;
 
-        Vector3 unitDirection = ray.d.normalized();
-        double cosTheta = FastMath.min(unitDirection.rScale(-1).dot(intersectionRecord.shadeN), 1.0);
-        double sinTheta = FastMath.sqrt(1.0 - cosTheta * cosTheta);
+        double cosTheta = -intersectionRecord.shadeN.dot(ray.d);
+        double radicand = 1 - ri * ri * (1 - cosTheta * cosTheta);
 
-        boolean cannotRefract = ri * sinTheta > 1.0;
-
-        if (cannotRefract || schlickReflectance(cosTheta, ri) > random.nextDouble()) {
+        if (radicand < Constants.EPSILON || schlickReflectance(cosTheta, ri) > random.nextDouble()) {
           // Total internal reflection
-          direction = specularReflection(unitDirection, intersectionRecord.shadeN);
+          direction = specularReflection(ray.d, intersectionRecord.shadeN);
           double interfaceRoughness = FastMath.max(roughness, ray.getCurrentMedium().roughness);
           if (interfaceRoughness > Constants.EPSILON) {
             Vector3 roughnessDirection = lambertianReflection(intersectionRecord.n, random);
@@ -555,7 +552,7 @@ public abstract class Material {
           if (intersectionRecord.isNoMediumChange()) {
             direction = new Vector3(ray.d);
           } else {
-            direction = specularRefraction(unitDirection, intersectionRecord.shadeN, ri);
+            direction = specularRefraction(ray.d, intersectionRecord.shadeN, ri);
             double interfaceTransmissionRoughness = FastMath.max(transmissionRoughness, ray.getCurrentMedium().transmissionRoughness);
             if (interfaceTransmissionRoughness > Constants.EPSILON) {
               Vector3 roughnessDirection = lambertianReflection(intersectionRecord.n.rScale(-1), random);
@@ -619,12 +616,10 @@ public abstract class Material {
    */
   public void volumeScatter(Ray ray, Random random) {
     Vector3 invDir = ray.d.rScale(-1);
-    Vector3 outDir = new Vector3();
     double x1 = random.nextDouble();
     double x2 = random.nextDouble();
-    henyeyGreensteinSampleP(volumeAnisotropy, invDir, outDir, x1, x2);
-    outDir.normalize();
-    ray.d.set(outDir);
+    henyeyGreensteinSampleP(volumeAnisotropy, invDir, ray.d, x1, x2);
+    ray.d.normalize();
     ray.setDiffuse(true);
     ray.setIndirect(true);
   }
@@ -748,9 +743,7 @@ public abstract class Material {
    * @param random Random number generator.
    */
   private static Vector3 lambertianReflection(Vector3 n, Random random) {
-    Vector3 direction = randomHemisphereDir(n, random);
-    direction.normalize();
-    return direction;
+    return randomHemisphereDir(n, random);
   }
 
   private static Vector3 specularReflection(Vector3 v, Vector3 n) {
@@ -771,6 +764,15 @@ public abstract class Material {
   }
 
   public static void tintColor(Vector4 color, float tintStrength, Vector3 colorModifier) {
+    color.x = 1 - tintStrength * (1 - color.x);
+    color.y = 1 - tintStrength * (1 - color.y);
+    color.z = 1 - tintStrength * (1 - color.z);
+    color.x *= colorModifier.x;
+    color.y *= colorModifier.y;
+    color.z *= colorModifier.z;
+  }
+
+  public static void tintColor(Vector3 color, float tintStrength, Vector3 colorModifier) {
     color.x = 1 - tintStrength * (1 - color.x);
     color.y = 1 - tintStrength * (1 - color.y);
     color.z = 1 - tintStrength * (1 - color.z);

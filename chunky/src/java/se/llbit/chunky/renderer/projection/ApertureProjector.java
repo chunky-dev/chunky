@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Random;
 
+import org.apache.commons.math3.util.FastMath;
 import se.llbit.chunky.renderer.ApertureShape;
 import se.llbit.chunky.resources.BitmapImage;
 import se.llbit.log.Log;
@@ -137,8 +138,8 @@ public class ApertureProjector implements Projector {
       // on a black background
       double r = Math.sqrt(random.nextDouble()) * aperture;
       double theta = random.nextDouble() * Math.PI * 2.;
-      rx = Math.cos(theta) * r;
-      ry = Math.sin(theta) * r;
+      rx = FastMath.cos(theta) * r;
+      ry = FastMath.sin(theta) * r;
     }
 
     return new Vector2(rx, ry);

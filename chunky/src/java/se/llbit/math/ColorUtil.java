@@ -35,7 +35,7 @@ public final class ColorUtil {
 
   static {
     for (int i = 0; i < 256; i++) {
-      toLinearLut[i] = (float)Math.pow(i / 255.0, Scene.DEFAULT_GAMMA);
+      toLinearLut[i] = (float)FastMath.pow(i / 255.0, Scene.DEFAULT_GAMMA);
     }
   }
 
@@ -304,9 +304,9 @@ public final class ColorUtil {
   }
 
   public static void RGBfromHSL(Vector3 rgb, double hue, double saturation, double lightness) {
-    double c = Math.min(1, (1 - Math.abs(2 * lightness - 1)) * saturation);
+    double c = FastMath.min(1, (1 - FastMath.abs(2 * lightness - 1)) * saturation);
     double h = hue * 6;
-    double x = c * (1 - Math.abs(h % 2 - 1));
+    double x = c * (1 - FastMath.abs(h % 2 - 1));
     if (h < 1) {
       rgb.set(c, x, 0);
     } else if (h < 2) {
@@ -320,16 +320,16 @@ public final class ColorUtil {
     } else {
       rgb.set(c, 0, x);
     }
-    double m = Math.max(0, lightness - 0.5 * c);
+    double m = FastMath.max(0, lightness - 0.5 * c);
     rgb.x += m;
     rgb.y += m;
     rgb.z += m;
   }
 
   public static Vector3 RGBfromHSL(double hue, double saturation, double lightness) {
-    double c = Math.min(1, (1 - Math.abs(2 * lightness - 1)) * saturation);
+    double c = FastMath.min(1, (1 - FastMath.abs(2 * lightness - 1)) * saturation);
     double h = hue * 6;
-    double x = c * (1 - Math.abs(h % 2 - 1));
+    double x = c * (1 - FastMath.abs(h % 2 - 1));
     Vector3 rgb;
     if (h < 1) {
       rgb = new Vector3(c, x, 0);
@@ -344,7 +344,7 @@ public final class ColorUtil {
     } else {
       rgb = new Vector3(c, 0, x);
     }
-    double m = Math.max(0, lightness - 0.5 * c);
+    double m = FastMath.max(0, lightness - 0.5 * c);
     rgb.x += m;
     rgb.y += m;
     rgb.z += m;
@@ -425,8 +425,8 @@ public final class ColorUtil {
    * Convert single color component from linear to non-linear (sRGB?)
    */
   public static byte RGBComponentFromLinear(float linearValue) {
-    float value = (float) Math.pow(linearValue, 1 / Scene.DEFAULT_GAMMA);
-    value = Math.min(1.0f, value);
+    float value = (float) FastMath.pow(linearValue, 1 / Scene.DEFAULT_GAMMA);
+    value = FastMath.min(1.0f, value);
     return (byte)(value * 255);
   }
 
