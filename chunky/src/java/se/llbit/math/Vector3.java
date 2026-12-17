@@ -174,7 +174,7 @@ public class Vector3 {
     z = s * d.z + o.z;
   }
 
-  public final Vector3 rScaleAdd(double s, Vector3 d, Vector3 o) {
+  public static Vector3 rScaleAdd(double s, Vector3 d, Vector3 o) {
     return new Vector3(s * d.x + o.x, s * d.y + o.y, s * d.z + o.z);
   }
 
