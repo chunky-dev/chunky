@@ -37,6 +37,7 @@ import se.llbit.chunky.renderer.projection.SphericalApertureProjector;
 import se.llbit.chunky.renderer.projection.StereographicProjector;
 import se.llbit.chunky.world.Chunk;
 import se.llbit.json.JsonObject;
+import se.llbit.json.JsonValue;
 import se.llbit.log.Log;
 import se.llbit.math.Matrix3;
 import se.llbit.math.QuickMath;
@@ -680,11 +681,12 @@ public class Camera implements JsonSerializable {
     subjectDistance = json.get("focalOffset").doubleValue(subjectDistance);
     projectionMode = ProjectionMode.get(
         json.get("projectionMode").stringValue(projectionMode.name()));
-    if (json.get("infDof").boolValue(false)) {
-      // The infDof setting is deprecated.
+    JsonValue dofValue = json.get("dof");
+    if (dofValue.stringValue("").equals("Infinity")) {
+      // toJson() saves an infinite dof as a string.
       dof = Double.POSITIVE_INFINITY;
     } else {
-      dof = json.get("dof").doubleValue(dof);
+      dof = dofValue.doubleValue(dof);
     }
 
     JsonObject shift = json.get("shift").object();

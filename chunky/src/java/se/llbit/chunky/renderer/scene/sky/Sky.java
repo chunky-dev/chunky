@@ -677,18 +677,7 @@ public class Sky implements JsonSerializable {
     skyExposure = json.get("skyExposure").doubleValue(skyExposure);
     skyLightModifier = json.get("skyLight").doubleValue(skyLightModifier);
     apparentSkyLightModifier = json.get("apparentSkyLight").doubleValue(apparentSkyLightModifier);
-    if (json.get("mode").stringValue(mode.name()).equals("BLACK")) {
-      mode = SkyMode.SOLID_COLOR;
-      color.x = 0;
-      color.y = 0;
-      color.z = 0;
-    } else if (json.get("mode").stringValue(mode.name()).equals("SKYMAP_PANORAMIC")) {
-      mode = SkyMode.SKYMAP_EQUIRECTANGULAR;
-    } else if (json.get("mode").stringValue(mode.name()).equals("SKYMAP_SPHERICAL")) {
-      mode = SkyMode.SKYMAP_ANGULAR;
-    } else {
-      mode = SkyMode.get(json.get("mode").stringValue(mode.name()));
-    }
+    mode = SkyMode.get(json.get("mode").stringValue(mode.name()));
     horizonOffset = json.get("horizonOffset").doubleValue(horizonOffset);
     cloudsEnabled = json.get("cloudsEnabled").boolValue(cloudsEnabled);
     cloudSize = json.get("cloudSize").doubleValue(cloudSize);
@@ -709,9 +698,6 @@ public class Sky implements JsonSerializable {
       case SKYMAP_EQUIRECTANGULAR:
       case SKYMAP_ANGULAR: {
         skymapFileName = json.get("skymap").stringValue(skymapFileName);
-        if (skymapFileName.isEmpty()) {
-          skymapFileName = json.get("skymapFileName").stringValue(skymapFileName);
-        }
         break;
       }
       case SKYBOX: {
@@ -810,12 +796,7 @@ public class Sky implements JsonSerializable {
       JsonObject obj = array.get(i).object();
       Vector3 color = new Vector3();
       try {
-        if (obj.get("color").isUnknown()) {
-          // support for old scene files (2.5.0 snapshot phase)
-          ColorUtil.fromString(obj.get("rgb").stringValue(""), 16, color);
-        } else  {
-          JsonUtil.rgbFromJson(obj.get("color"), color);
-        }
+        JsonUtil.rgbFromJson(obj.get("color"), color);
         Vector4 stop =
           new Vector4(color.x, color.y, color.z, obj.get("pos").doubleValue(Double.NaN));
         if (!Double.isNaN(stop.w)) {

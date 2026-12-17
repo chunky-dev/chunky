@@ -44,6 +44,7 @@ import se.llbit.chunky.renderer.renderdump.RenderDump;
 import se.llbit.chunky.renderer.scene.biome.BiomeBlendingUtility;
 import se.llbit.chunky.renderer.scene.biome.BiomeStructure;
 import se.llbit.chunky.renderer.scene.biome.ChunkBiomeBlendingHelper;
+import se.llbit.chunky.renderer.scene.io.SceneUpgrader;
 import se.llbit.chunky.renderer.scene.sky.Sky;
 import se.llbit.chunky.renderer.scene.sky.Sun;
 import se.llbit.chunky.resources.BitmapImage;
@@ -92,7 +93,7 @@ public class Scene implements JsonSerializable {
   public static final String EXTENSION = ".json";
 
   /** The current Scene Description Format (SDF) version. */
-  public static final int SDF_VERSION = 10;
+  public static final int SDF_VERSION = 11;
 
   protected static final double fSubSurface = 0.3;
 
@@ -2876,6 +2877,7 @@ public class Scene implements JsonSerializable {
    * <p>This (re)initializes the sample buffers for the scene.
    */
   public synchronized void importFromJson(JsonObject json) {
+    SceneUpgrader.upgradeSceneJson(json); // Upgrades json in place.
     // The scene is refreshed so that any ongoing renders will restart.
     // We do this in case some setting that requires restart changes.
     // TODO: check if we actually need to reset the scene based on changed settings.
@@ -2927,45 +2929,9 @@ public class Scene implements JsonSerializable {
     fancierTranslucency = json.get("fancierTranslucency").boolValue(fancierTranslucency);
     transmissivityCap = json.get("transmissivityCap").doubleValue(transmissivityCap);
 
-    if (json.get("sunSamplingStrategy").isUnknown()) {
-      boolean sunSampling = json.get("sunEnabled").boolValue(false);
-      boolean drawSun = json.get("sun").asObject().get("drawTexture").boolValue(false);
-      if (drawSun) {
-        if (sunSampling) {
-          sunSamplingStrategy = SunSamplingStrategy.FAST;
-        } else {
-          sunSamplingStrategy = SunSamplingStrategy.NON_LUMINOUS;
-        }
-      } else {
-        sunSamplingStrategy = SunSamplingStrategy.FAST;
-      }
-    } else {
-      sunSamplingStrategy = SunSamplingStrategy.valueOf(json.get("sunSamplingStrategy").asString(SunSamplingStrategy.FAST.getId()));
-    }
-
-    if (json.get("sunEnabled").boolValue(false)) {
-      sunSamplingStrategy = SunSamplingStrategy.FAST;
-    } else {
-      sunSamplingStrategy = SunSamplingStrategy.valueOf(json.get("sunSamplingStrategy").asString(SunSamplingStrategy.FAST.getId()));
-    }
+    sunSamplingStrategy = SunSamplingStrategy.valueOf(json.get("sunSamplingStrategy").asString(SunSamplingStrategy.FAST.getId()));
 
     waterShadingStrategy = WaterShadingStrategy.valueOf(json.get("waterShadingStrategy").asString(WaterShadingStrategy.SIMPLEX.getId()));
-    if (!json.get("waterShader").isUnknown()) {
-      String waterShader = json.get("waterShader").stringValue("SIMPLEX");
-      if(waterShader.equals("LEGACY"))
-        waterShadingStrategy = WaterShadingStrategy.TILED_NORMALMAP;
-      else if(waterShader.equals("SIMPLEX"))
-        waterShadingStrategy = WaterShadingStrategy.SIMPLEX;
-      else {
-        Log.infof("Unknown water shader %s, using SIMPLEX", waterShader);
-        waterShadingStrategy = WaterShadingStrategy.SIMPLEX;
-      }
-    }
-    if (!json.get("stillWater").isUnknown()) {
-      if (json.get("stillWater").boolValue(false)) {
-        waterShadingStrategy = WaterShadingStrategy.STILL;
-      }
-    }
     setCurrentWaterShader(waterShadingStrategy);
     currentWaterShader.load(json);
 
@@ -2981,22 +2947,13 @@ public class Scene implements JsonSerializable {
     JsonValue fogObj = json.get("fog");
     if (fogObj.isObject()) {
       fog.importFromJson(fogObj.asObject(), this);
-    } else {
-      fog.importFromLegacy(json);
     }
 
-    if(!json.get("waterHeight").isUnknown()) {
-      // fallback for older scene versions were waterPlane was enabled by using height = 0
-      waterPlaneHeight = json.get("waterHeight").doubleValue(waterPlaneHeight);
-      waterPlaneEnabled = waterPlaneHeight > 0;
-      waterPlaneOffsetEnabled = true;
-    } else {
-      waterPlaneEnabled = json.get("waterWorldEnabled").boolValue(waterPlaneEnabled);
-      waterPlaneHeight = json.get("waterWorldHeight").doubleValue(waterPlaneHeight);
-      waterPlaneOffsetEnabled = json.get("waterWorldHeightOffsetEnabled")
-        .boolValue(waterPlaneOffsetEnabled);
-      waterPlaneChunkClip = json.get("waterWorldClipEnabled").boolValue(waterPlaneChunkClip);
-    }
+    waterPlaneEnabled = json.get("waterWorldEnabled").boolValue(waterPlaneEnabled);
+    waterPlaneHeight = json.get("waterWorldHeight").doubleValue(waterPlaneHeight);
+    waterPlaneOffsetEnabled = json.get("waterWorldHeightOffsetEnabled")
+      .boolValue(waterPlaneOffsetEnabled);
+    waterPlaneChunkClip = json.get("waterWorldClipEnabled").boolValue(waterPlaneChunkClip);
 
     hideUnknownBlocks = json.get("hideUnknownBlocks").boolValue(hideUnknownBlocks);
     materials = json.get("materials").object().copy().toMap();
@@ -3006,14 +2963,7 @@ public class Scene implements JsonSerializable {
     if (json.get("world").isObject()) {
       JsonObject world = json.get("world").object();
       worldPath = world.get("path").stringValue(worldPath);
-
-      if (world.get("dimension") instanceof JsonString) {
-        // dimension already is a string (or undefined)
-        worldDimension = Dimension.Identifier.fromNamespacedName(world.get("dimension").stringValue("minecraft:overworld"));
-      } else {
-        // backward compatibility with old scene files
-        worldDimension = Dimension.Identifier.fromLegacyId(world.get("dimension").intValue(0));
-      }
+      worldDimension = Dimension.Identifier.fromNamespacedName(world.get("dimension").stringValue("minecraft:overworld"));
     }
 
     if (json.get("camera").isObject()) {
