@@ -78,14 +78,8 @@ public class SceneEntities implements Intersectable {
     boolean hit = bvh.closestIntersection(ray, intersectionRecord, scene);
 
     if (renderActors) {
-      IntersectionRecord intersectionTest = new IntersectionRecord();
-      if (actorBvh.closestIntersection(ray, intersectionTest, scene) && intersectionTest.distance < intersectionRecord.distance - Constants.EPSILON) {
+      if (actorBvh.closestIntersection(ray, intersectionRecord, scene)) {
         hit = true;
-        intersectionRecord.distance = intersectionTest.distance;
-        intersectionRecord.setNormal(intersectionTest);
-        intersectionRecord.color.set(intersectionTest.color);
-        intersectionRecord.material = intersectionTest.material;
-        intersectionRecord.flags = intersectionTest.flags;
       }
     }
 

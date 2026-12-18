@@ -735,12 +735,14 @@ public class Scene implements Configurable {
       intersectionRecord.flags = prevFlags;
     }
 
-    prevFlags = intersectionRecord.flags;
-    intersectionRecord.flags = 0;
-    if (waterPlaneEnabled && waterPlaneIntersection(ray, intersectionRecord)) {
-      hit = true;
-    } else {
-      intersectionRecord.flags = prevFlags;
+    if (waterPlaneEnabled) {
+      prevFlags = intersectionRecord.flags;
+      intersectionRecord.flags = 0;
+      if (waterPlaneIntersection(ray, intersectionRecord)) {
+        hit = true;
+      } else {
+        intersectionRecord.flags = prevFlags;
+      }
     }
 
     if (random != null) {
