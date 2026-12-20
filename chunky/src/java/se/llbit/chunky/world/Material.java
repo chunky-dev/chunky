@@ -395,7 +395,7 @@ public abstract class Material {
     }
 
     double distance = fogDistance(volumeDensity, random);
-    if (distance > intersectionRecord.distance - Constants.EPSILON) {
+    if (distance > intersectionRecord.distance) {
       return false;
     }
     intersectionRecord.distance = distance;

@@ -113,7 +113,7 @@ public class TexturedTriangle implements Primitive {
 
     double t = e2.dot(qvec) * recip;
 
-    if (t > Constants.EPSILON && t < intersectionRecord.distance) {
+    if (t > Constants.EPSILON && t < intersectionRecord.distance - Constants.EPSILON) {
       double w = 1 - u - v;
       intersectionRecord.uv.x = t1u * u + t2u * v + t3u * w;
       intersectionRecord.uv.y = t1v * u + t2v * v + t3v * w;

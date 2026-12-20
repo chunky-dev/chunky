@@ -95,7 +95,7 @@ public class PreviewRayTracer implements RayTracer {
   private static boolean mapIntersection(Scene scene, Ray ray, IntersectionRecord intersectionRecord) {
     if (ray.d.y < 0) { // ray going below horizon
       double t = (scene.yMin - ray.o.y - scene.origin.y) / ray.d.y;
-      if (t > 0 && t < intersectionRecord.distance) {
+      if (t > 0 && t < intersectionRecord.distance - Constants.EPSILON) {
         Vector3 point = new Vector3(ray.o);
         point.scaleAdd(t + Constants.OFFSET, ray.d);
         // must be submerged if water plane is enabled otherwise ray already had collided with water
