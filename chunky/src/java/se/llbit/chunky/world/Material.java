@@ -531,7 +531,7 @@ public abstract class Material {
       }
     } else {
       // Transmission / Refraction
-      if (FastMath.abs(n2 - n1) > Constants.EPSILON) {
+      if (!intersectionRecord.isNoMediumChange() && FastMath.abs(n2 - n1) > Constants.EPSILON) {
         // Refraction / Total internal reflection
         double ri = n1 / n2;
 
@@ -553,20 +553,16 @@ public abstract class Material {
           ray.setSpecular(true);
         } else {
           // Refraction
-          if (intersectionRecord.isNoMediumChange()) {
-            direction = new Vector3(ray.d);
-          } else {
-            direction = specularRefraction(ray.d, intersectionRecord.shadeN, ri);
-            double interfaceTransmissionRoughness = FastMath.max(transmissionRoughness, ray.getCurrentMedium().transmissionRoughness);
-            if (interfaceTransmissionRoughness > Constants.EPSILON) {
-              Vector3 roughnessDirection = lambertianReflection(intersectionRecord.n.rScale(-1), random);
-              roughnessDirection.scale(interfaceTransmissionRoughness);
-              roughnessDirection.scaleAdd(1 - interfaceTransmissionRoughness, direction);
-              roughnessDirection.normalize();
-              direction = roughnessDirection;
-            }
-            mediumChanged = true;
+          direction = specularRefraction(ray.d, intersectionRecord.shadeN, ri);
+          double interfaceTransmissionRoughness = FastMath.max(transmissionRoughness, ray.getCurrentMedium().transmissionRoughness);
+          if (interfaceTransmissionRoughness > Constants.EPSILON) {
+            Vector3 roughnessDirection = lambertianReflection(intersectionRecord.n.rScale(-1), random);
+            roughnessDirection.scale(interfaceTransmissionRoughness);
+            roughnessDirection.scaleAdd(1 - interfaceTransmissionRoughness, direction);
+            roughnessDirection.normalize();
+            direction = roughnessDirection;
           }
+          mediumChanged = true;
           tintColor(intersectionRecord.color, transmissionMetalness, transmissionSpecularColor);
           ray.setSpecular(true);
           throughSurface = true;
