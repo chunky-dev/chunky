@@ -79,7 +79,10 @@ public class PathTracer implements RayTracer {
         ray.o.scaleAdd(intersectionRecord.distance, ray.d);
 
         Material prevMat = ray.getCurrentMedium();
-        if (prevMat.absorption > 0 && !prevMat.absorptionColor.nearZero()) {
+        if (prevMat.absorption > 0
+          && ((FastMath.abs(1 - prevMat.absorptionColor.x) > Constants.EPSILON)
+          || (FastMath.abs(1 - prevMat.absorptionColor.y) > Constants.EPSILON)
+          || (FastMath.abs(1 - prevMat.absorptionColor.z) > Constants.EPSILON))) {
           prevMat.absorption(throughput, intersectionRecord.distance);
         }
 

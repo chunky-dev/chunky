@@ -17,8 +17,10 @@
  */
 package se.llbit.chunky.renderer.scene;
 
+import org.apache.commons.math3.util.FastMath;
 import se.llbit.chunky.block.MinecraftBlock;
 import se.llbit.chunky.renderer.WorkerState;
+import se.llbit.chunky.world.Material;
 import se.llbit.math.Constants;
 import se.llbit.math.IntersectionRecord;
 import se.llbit.math.Ray;
@@ -49,7 +51,13 @@ public class PreviewRayTracer implements RayTracer {
           break;
         }
         ray.o.scaleAdd(intersectionRecord.distance, ray.d);
-        ray.getCurrentMedium().absorption(throughput, intersectionRecord.distance);
+        Material prevMat = ray.getCurrentMedium();
+        if (prevMat.absorption > 0
+          && ((FastMath.abs(1 - prevMat.absorptionColor.x) > Constants.EPSILON)
+          || (FastMath.abs(1 - prevMat.absorptionColor.y) > Constants.EPSILON)
+          || (FastMath.abs(1 - prevMat.absorptionColor.z) > Constants.EPSILON))) {
+          prevMat.absorption(throughput, intersectionRecord.distance);
+        }
         ray.clearReflectionFlags();
         if (intersectionRecord.material.scatter(ray, intersectionRecord, scene, state.emittance, state.random)) {
           ray.setCurrentMedium(intersectionRecord.material);
