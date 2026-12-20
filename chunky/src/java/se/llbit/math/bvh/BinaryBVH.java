@@ -229,7 +229,7 @@ public abstract class BinaryBVH implements BVH {
                 // Is leaf
                 int primIndex = -packed[currentNode];
                 for (Primitive primitive : packedPrimitives[primIndex]) {
-                    hit = primitive.closestIntersection(ray, intersectionRecord, scene, random) | hit;
+                    hit = primitive.closestIntersection(ray, intersectionRecord, scene, random) || hit;
                 }
 
                 if (nodesToVisit.isEmpty()) break;
@@ -247,14 +247,14 @@ public abstract class BinaryBVH implements BVH {
                         Float.intBitsToFloat(packed[offset+5]), Float.intBitsToFloat(packed[offset+6]),
                         rx, ry, rz);
 
-                if (t1 > intersectionRecord.distance | t1 == -1) {
-                    if (t2 > intersectionRecord.distance | t2 == -1) {
+                if (t1 > intersectionRecord.distance || t1 == -1) {
+                    if (t2 > intersectionRecord.distance || t2 == -1) {
                         if (nodesToVisit.isEmpty()) break;
                         currentNode = nodesToVisit.popInt();
                     } else {
                         currentNode = packed[currentNode];
                     }
-                } else if (t2 > intersectionRecord.distance | t2 == -1) {
+                } else if (t2 > intersectionRecord.distance || t2 == -1) {
                     currentNode += 7;
                 } else if (t1 < t2) {
                     nodesToVisit.push(packed[currentNode]);
