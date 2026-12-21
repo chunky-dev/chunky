@@ -8,19 +8,12 @@ import se.llbit.util.annotation.NotNull;
 import java.util.LinkedList;
 import java.util.List;
 
-public class BlockSpec {
+public record BlockSpec(Tag tag) implements Comparable<BlockSpec> {
 
   public static final List<BlockProvider> blockProviders = new LinkedList<>();
 
-  private final Tag tag;
-
   public BlockSpec(@NotNull Tag tag) {
     this.tag = tag;
-  }
-
-  @Override
-  public int hashCode() {
-    return tag.hashCode();
   }
 
   @Override
@@ -37,19 +30,7 @@ public class BlockSpec {
     // a CompoundTag containing a NamedTag with an empty name to store the block name if the block is in a list with
     // other CompundTags. If the block has non-default block state data, then "id" is used for the block name, and
     // "properties" is used for the block state information.
-    String name;
-    if (tag instanceof StringTag) {
-      name = tag.stringValue("unknown:unknown");
-    } else {
-      Tag idTag = tag.get("Name");
-      if (idTag.isError()) {
-        idTag = tag.get("id");
-      }
-      if (idTag.isError()) {
-        idTag = tag.get("");
-      }
-      name = idTag.stringValue("unknown:unknown");
-    }
+    String name = toString();
     for (BlockProvider provider : blockProviders) {
       Block block = provider.getBlockByTag(name, tag);
       if (block != null) {
@@ -76,5 +57,32 @@ public class BlockSpec {
       return tag.get("Properties");
     }
     return properties;
+  }
+
+  public String details() {
+    return tag.dumpTree();
+  }
+
+  @Override
+  public String toString() {
+    String name;
+    if (tag instanceof StringTag) {
+      name = tag.stringValue("unknown:unknown");
+    } else {
+      Tag idTag = tag.get("Name");
+      if (idTag.isError()) {
+        idTag = tag.get("id");
+      }
+      if (idTag.isError()) {
+        idTag = tag.get("");
+      }
+      name = idTag.stringValue("unknown:unknown");
+    }
+    return name;
+  }
+
+  @Override
+  public int compareTo(BlockSpec o) {
+    return toString().compareTo(o.toString());
   }
 }

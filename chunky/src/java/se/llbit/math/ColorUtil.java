@@ -21,6 +21,7 @@ import javafx.scene.paint.Color;
 import org.apache.commons.math3.util.FastMath;
 
 import se.llbit.chunky.renderer.scene.Scene;
+import se.llbit.json.JsonObject;
 
 /**
  * Collection of utility methods for converting between different color representations.
@@ -34,7 +35,7 @@ public final class ColorUtil {
 
   static {
     for (int i = 0; i < 256; i++) {
-      toLinearLut[i] = (float)Math.pow(i / 255.0, Scene.DEFAULT_GAMMA);
+      toLinearLut[i] = (float)FastMath.pow(i / 255.0, Scene.DEFAULT_GAMMA);
     }
   }
 
@@ -234,7 +235,7 @@ public final class ColorUtil {
    * Transform from xyY colorspace to XYZ colorspace.
    */
   public static void xyYtoXYZ(Vector3 in, Vector3 out) {
-    if (in.y <= Ray.EPSILON) {
+    if (in.y <= Constants.EPSILON) {
       out.set(0, 0, 0);
       return;
     }
@@ -293,7 +294,7 @@ public final class ColorUtil {
       hue = (((r - g) / delta) + 4) / 6.0;
     }
 
-    hsl.set(hue, delta < Ray.EPSILON ? 0 : delta / (1 - FastMath.abs(2*lightness - 1)), lightness);
+    hsl.set(hue, delta < Constants.EPSILON ? 0 : delta / (1 - FastMath.abs(2*lightness - 1)), lightness);
   }
 
   public static Vector3 RGBtoHSL(double r, double g, double b) {
@@ -303,9 +304,9 @@ public final class ColorUtil {
   }
 
   public static void RGBfromHSL(Vector3 rgb, double hue, double saturation, double lightness) {
-    double c = Math.min(1, (1 - Math.abs(2 * lightness - 1)) * saturation);
+    double c = FastMath.min(1, (1 - FastMath.abs(2 * lightness - 1)) * saturation);
     double h = hue * 6;
-    double x = c * (1 - Math.abs(h % 2 - 1));
+    double x = c * (1 - FastMath.abs(h % 2 - 1));
     if (h < 1) {
       rgb.set(c, x, 0);
     } else if (h < 2) {
@@ -319,16 +320,16 @@ public final class ColorUtil {
     } else {
       rgb.set(c, 0, x);
     }
-    double m = Math.max(0, lightness - 0.5 * c);
+    double m = FastMath.max(0, lightness - 0.5 * c);
     rgb.x += m;
     rgb.y += m;
     rgb.z += m;
   }
 
   public static Vector3 RGBfromHSL(double hue, double saturation, double lightness) {
-    double c = Math.min(1, (1 - Math.abs(2 * lightness - 1)) * saturation);
+    double c = FastMath.min(1, (1 - FastMath.abs(2 * lightness - 1)) * saturation);
     double h = hue * 6;
-    double x = c * (1 - Math.abs(h % 2 - 1));
+    double x = c * (1 - FastMath.abs(h % 2 - 1));
     Vector3 rgb;
     if (h < 1) {
       rgb = new Vector3(c, x, 0);
@@ -343,7 +344,7 @@ public final class ColorUtil {
     } else {
       rgb = new Vector3(c, 0, x);
     }
-    double m = Math.max(0, lightness - 0.5 * c);
+    double m = FastMath.max(0, lightness - 0.5 * c);
     rgb.x += m;
     rgb.y += m;
     rgb.z += m;
@@ -424,8 +425,8 @@ public final class ColorUtil {
    * Convert single color component from linear to non-linear (sRGB?)
    */
   public static byte RGBComponentFromLinear(float linearValue) {
-    float value = (float) Math.pow(linearValue, 1 / Scene.DEFAULT_GAMMA);
-    value = Math.min(1.0f, value);
+    float value = (float) FastMath.pow(linearValue, 1 / Scene.DEFAULT_GAMMA);
+    value = FastMath.min(1.0f, value);
     return (byte)(value * 255);
   }
 
@@ -434,5 +435,29 @@ public final class ColorUtil {
    */
   public static float RGBComponentToLinear(byte value) {
     return toLinearLut[value & 0xFF];
+  }
+
+  public static JsonObject rgbToJson(Vector3 color) {
+    JsonObject jsonObject = new JsonObject();
+    jsonObject.add("red", color.x);
+    jsonObject.add("green", color.y);
+    jsonObject.add("blue", color.z);
+    return jsonObject;
+  }
+
+  public static Vector3 jsonToRGB(JsonObject json) {
+    Vector3 color = new Vector3();
+    color.x = json.get("red").doubleValue(1);
+    color.y = json.get("green").doubleValue(1);
+    color.z = json.get("blue").doubleValue(1);
+    return color;
+  }
+
+  public static Vector3 jsonToRGB(JsonObject json, Vector3 undefined) {
+    Vector3 color = new Vector3();
+    color.x = json.get("red").doubleValue(undefined.x);
+    color.y = json.get("green").doubleValue(undefined.y);
+    color.z = json.get("blue").doubleValue(undefined.z);
+    return color;
   }
 }
