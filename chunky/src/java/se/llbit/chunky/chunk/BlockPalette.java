@@ -385,14 +385,14 @@ public class BlockPalette {
     materialProperties.put("minecraft:fire", block -> {
       block.emittance = 1.0f;
     });
-    materialProperties.put("minecraft:ice", block -> {
-      block.ior = 1.31f;
-      block.refractive = true;
-    });
-    materialProperties.put("minecraft:frosted_ice", block -> {
-      block.ior = 1.31f;
-      block.refractive = true;
-    });
+    Consumer<Block> iceConfig =
+      block -> {
+        block.ior = 1.31f;
+        block.refractive = true;
+      };
+    materialProperties.put("minecraft:ice", iceConfig);
+    materialProperties.put("minecraft:frosted_ice", iceConfig);
+    materialProperties.put("minecraft:brittle_ice", iceConfig);
     materialProperties.put("minecraft:glowstone", block -> {
       block.emittance = 1.0f;
     });
