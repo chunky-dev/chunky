@@ -150,7 +150,9 @@ public class Biomes {
   private static final Biome mangroveSwamp = register(Biome.create("minecraft:mangrove_swamp", "Mangrove Swamp", 0.8, 0.9).defaultColors(0x6A7039, 0x8DB127, 0xA36946).waterColor(0x3A7A6A).mapColor(0x07F9B2).swamp());
   private static final Biome cherryGrove = register(Biome.create("minecraft:cherry_grove", "Cherry Grove", 0.5, 0.8).mapColor(0xFCCBE7).defaultColors(0xB6DB61, 0xB6DB61, 0xA17148).grassColor(0xB6DB61).foliageColor(0xB6DB61));
   private static final Biome paleGarden = register(Biome.create("minecraft:pale_garden", "Pale Garden", 0.7, 0.8).mapColor(0xB9B9B9).grassColor(0x778272).foliageColor(0x878D76).dryFoliageColor(0xA0A69C).waterColor(0x76889D));
-  private static final Biome sulfurCaves = register(Biome.create("minecraft:sulfur_caves", "Sulfur Caves", 0.8, 0.4).mapColor(0xE5E533).defaultColors(0x91BD59, 0x77AB2F, 0xA37546).waterColor(0x34BF89));
+  private static final Biome sulfurCaves = register(Biome.create("minecraft:sulfur_caves", "Sulfur Caves", 0.8, 0.4).mapColor(0xE5E533).defaultColors(0xABA64F, 0x77AB2F, 0xA37546).grassColor(0xABA64F).waterColor(0x34BF89));
+  private static final Biome dappledForest = register(Biome.create("minecraft:dappled_forest", "Dappled Forest", 0.6, 0.6).mapColor(0xDF6827).grassColor(0xDF6827).foliageColor(0xE68E30).dryFoliageColor(0x8C3A04).waterColor(0x375154));
+  private static final Biome iceCaves = register(Biome.create("minecraft:ice_caves", "Ice Caves", 0.0, 0.0).mapColor(0x7FA1FF).defaultColors(0x80B497, 0x60A17B, 0x8F7A5A).waterColor(0x14559B));
 
   /**
    * Pre-1.18 biomes, i.e. before the biomes palette was introduced.

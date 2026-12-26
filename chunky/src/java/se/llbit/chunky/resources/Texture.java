@@ -1830,6 +1830,50 @@ public class Texture {
   @TexturePath("assets/minecraft/textures/entity/cushion/black_cushion")
   public static final Texture blackCushion = new Texture();
 
+  // [26.4 (Deep Freeze)]
+  @TexturePath("assets/minecraft/textures/block/ice_crystal")
+  public static final Texture iceCrystal = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_base")
+  public static final Texture icicleBase = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_middle")
+  public static final Texture icicleMiddle = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_frustum")
+  public static final Texture icicleFrustum = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_tip")
+  public static final Texture icicleTip = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_tip_merge")
+  public static final Texture icicleTipMerge = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_side")
+  public static final Texture icicleSide = new Texture();
+  @TexturePath("assets/minecraft/textures/block/icicle_top")
+  public static final Texture icicleTop = new Texture();
+  @TexturePath("assets/minecraft/textures/block/brittle_ice_0")
+  public static final Texture brittleIce0 = new Texture();
+  @TexturePath("assets/minecraft/textures/block/brittle_ice_1")
+  public static final Texture brittleIce1 = new Texture();
+  @TexturePath("assets/minecraft/textures/block/brittle_ice_2")
+  public static final Texture brittleIce2 = new Texture();
+  @TexturePath("assets/minecraft/textures/block/brittle_ice_3")
+  public static final Texture brittleIce3 = new Texture();
+  @TexturePath("assets/minecraft/textures/block/chiseled_packed_ice")
+  public static final Texture chiseledPackedIce = new Texture();
+  @TexturePath("assets/minecraft/textures/block/packed_ice_bricks")
+  public static final Texture packedIceBricks = new Texture();
+  @TexturePath("assets/minecraft/textures/block/snow_bricks")
+  public static final Texture snowBricks = new Texture();
+  @TexturePath("assets/minecraft/textures/block/calcite_pillar_side")
+  public static final Texture calcitePillarSide = new Texture();
+  @TexturePath("assets/minecraft/textures/block/calcite_pillar_top")
+  public static final Texture calcitePillarTop = new Texture();
+  @TexturePath("assets/minecraft/textures/block/polished_calcite")
+  public static final Texture polishedCalcite = new Texture();
+  @TexturePath("assets/minecraft/textures/block/polished_calcite_slab_side")
+  public static final Texture polishedCalciteSlabSide = new Texture();
+  @TexturePath("assets/minecraft/textures/block/polished_calcite_bricks")
+  public static final Texture polishedCalciteBricks = new Texture();
+  @TexturePath("assets/minecraft/textures/block/chiseled_soulshale")
+  public static final Texture chiseledSoulshale = new Texture();
+
   @TexturePath("assets/minecraft/textures/entity/equipment/wings/elytra")
   public static final Texture elytra = new Texture();
 

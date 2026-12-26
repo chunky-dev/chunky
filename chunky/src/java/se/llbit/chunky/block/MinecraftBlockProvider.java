@@ -1399,6 +1399,39 @@ public class MinecraftBlockProvider implements BlockProvider {
     addBlock("straw_bed", (name, tag) -> new StrawBed(
       BlockSpec.getPropertiesTag(tag).get("part").stringValue("foot"),
       BlockProvider.facing(tag)));
+
+    // 26.4
+    addBlock("ice_crystal", (name, tag) -> new SpriteBlock(name, Texture.iceCrystal, BlockProvider.facing(tag, "up")));
+    addBlock("icicle", (name, tag) -> {
+      Tag propertiesTag = BlockSpec.getPropertiesTag(tag);
+      return new Icicle(
+        propertiesTag.get("thickness").stringValue("tip"),
+        propertiesTag.get("vertical_direction").stringValue("up"),
+        propertiesTag.get("attached").stringValue("false").equals("true"));
+    });
+    addBlock("brittle_ice", (name, tag) -> new BrittleIce(BlockProvider.stringToInt(BlockSpec.getPropertiesTag(tag).get("age"), 0)));
+    addBlock("chiseled_packed_ice", (name, tag) -> new MinecraftBlock(name, Texture.chiseledPackedIce));
+    addBlock("packed_ice_bricks", (name, tag) -> new MinecraftBlock(name, Texture.packedIceBricks));
+    addBlock("packed_ice_brick_stairs", (name, tag) -> stairs(tag, Texture.packedIceBricks));
+    addBlock("packed_ice_brick_slab", (name, tag) -> slab(tag, Texture.packedIceBricks));
+    addBlock("packed_ice_brick_wall", (name, tag) -> wall(tag, Texture.packedIceBricks));
+    addBlock("snow_bricks", (name, tag) -> new MinecraftBlock(name, Texture.snowBricks));
+    addBlock("snow_brick_stairs", (name, tag) -> stairs(tag, Texture.snowBricks));
+    addBlock("snow_brick_slab", (name, tag) -> slab(tag, Texture.snowBricks));
+    addBlock("snow_brick_wall", (name, tag) -> wall(tag, Texture.snowBricks));
+    addBlock("calcite_pillar", (name, tag) -> log(tag, Texture.calcitePillarSide, Texture.calcitePillarTop));
+    addBlock("calcite_stairs", (name, tag) -> stairs(tag, Texture.calcite));
+    addBlock("calcite_slab", (name, tag) -> slab(tag, Texture.calcite));
+    addBlock("calcite_wall", (name, tag) -> wall(tag, Texture.calcite));
+    addBlock("polished_calcite", (name, tag) -> new MinecraftBlock(name, Texture.polishedCalcite));
+    addBlock("polished_calcite_stairs", (name, tag) -> stairs(tag, Texture.polishedCalcite));
+    addBlock("polished_calcite_slab", (name, tag) -> slab(tag, Texture.polishedCalciteSlabSide, Texture.polishedCalcite));
+    addBlock("polished_calcite_wall", (name, tag) -> wall(tag, Texture.polishedCalcite));
+    addBlock("polished_calcite_bricks", (name, tag) -> new MinecraftBlock(name, Texture.polishedCalciteBricks));
+    addBlock("polished_calcite_brick_stairs", (name, tag) -> stairs(tag, Texture.polishedCalciteBricks));
+    addBlock("polished_calcite_brick_slab", (name, tag) -> slab(tag, Texture.polishedCalciteBricks));
+    addBlock("polished_calcite_brick_wall", (name, tag) -> wall(tag, Texture.polishedCalciteBricks));
+    addBlock("chiseled_soulshale", (name, tag) -> new MinecraftBlock(name, Texture.chiseledSoulshale));
   }
 
   @Override
