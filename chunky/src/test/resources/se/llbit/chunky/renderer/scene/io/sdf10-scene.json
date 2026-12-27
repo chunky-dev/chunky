@@ -1,0 +1,264 @@
+{
+  "sdfVersion": 10,
+  "name": "sdf10-fixture",
+  "width": 400,
+  "height": 400,
+  "fullWidth": 0,
+  "fullHeight": 0,
+  "cropX": 0,
+  "cropY": 0,
+  "yClipMin": 0,
+  "yClipMax": 256,
+  "yMin": 0,
+  "yMax": 256,
+  "exposure": 1.0,
+  "postprocess": "GAMMA",
+  "outputMode": "PNG",
+  "renderTime": 0,
+  "spp": 0,
+  "sppTarget": 1000,
+  "branchCount": 100,
+  "rayDepth": 500,
+  "pathTrace": false,
+  "dumpFrequency": 500,
+  "saveSnapshots": false,
+  "emittersEnabled": false,
+  "emitterIntensity": 13.0,
+  "fancierTranslucency": true,
+  "transmissivityCap": 1.0,
+  "sunSamplingStrategy": "IMPORTANCE",
+  "waterShadingStrategy": "STILL",
+  "waterOpacity": 0.42,
+  "waterVisibility": 9.0,
+  "useCustomWaterColor": false,
+  "fog": {
+    "mode": "LAYERED",
+    "uniformDensity": 0.5,
+    "skyFogDensity": 2.0,
+    "layers": [
+      {
+        "y": 70.0,
+        "breadth": 5.0,
+        "density": 1.0
+      }
+    ],
+    "color": {
+      "red": 0.2,
+      "green": 0.3,
+      "blue": 0.9
+    },
+    "fastFog": false
+  },
+  "biomeColorsEnabled": true,
+  "biomeBlendingRadius": 2,
+  "transparentSky": false,
+  "waterWorldEnabled": true,
+  "waterWorldHeight": 62.0,
+  "waterWorldHeightOffsetEnabled": true,
+  "waterWorldClipEnabled": true,
+  "hideUnknownBlocks": false,
+  "world": {
+    "path": "/worlds/fixture",
+    "dimension": "minecraft:the_nether"
+  },
+  "camera": {
+    "name": "camera 1",
+    "lockCamera": false,
+    "position": {
+      "x": 1.0,
+      "y": 80.0,
+      "z": 2.0
+    },
+    "orientation": {
+      "roll": 0.0,
+      "pitch": 0.0,
+      "yaw": -1.5707963267948966
+    },
+    "projectionMode": "PINHOLE",
+    "fov": 70.0,
+    "dof": "Infinity",
+    "focalOffset": 2.0,
+    "shift": {
+      "x": 0.0,
+      "y": 0.0
+    },
+    "apertureShape": "CIRCLE"
+  },
+  "sun": {
+    "altitude": 1.0471975511965976,
+    "azimuth": 1.2566370614359172,
+    "intensity": 1.25,
+    "luminosity": 100.0,
+    "apparentBrightness": 1.25,
+    "radius": 0.03,
+    "modifySunTexture": false,
+    "color": {
+      "red": 1.0,
+      "green": 1.0,
+      "blue": 1.0
+    },
+    "apparentColor": {
+      "red": 1.0,
+      "green": 1.0,
+      "blue": 1.0
+    },
+    "importanceSampling": {
+      "chance": 0.1,
+      "radius": 1.2
+    },
+    "drawTexture": true
+  },
+  "sky": {
+    "skyYaw": 0.0,
+    "skyPitch": 0.0,
+    "skyRoll": 0.0,
+    "skyMirrored": true,
+    "skyExposure": 1.0,
+    "skyLight": 1.0,
+    "apparentSkyLight": 1.0,
+    "mode": "GRADIENT",
+    "horizonOffset": 0.0,
+    "cloudsEnabled": false,
+    "cloudSize": 12.0,
+    "cloudOffset": {
+      "x": 0.0,
+      "y": 128.0,
+      "z": 0.0
+    },
+    "gradient": [
+      {
+        "color": {
+          "red": 0.0,
+          "green": 0.0,
+          "blue": 0.0
+        },
+        "pos": 0.0
+      },
+      {
+        "color": {
+          "red": 1.0,
+          "green": 0.5,
+          "blue": 0.0
+        },
+        "pos": 1.0
+      }
+    ],
+    "color": {
+      "red": 0.0,
+      "green": 0.0,
+      "blue": 0.0
+    }
+  },
+  "cameraPresets": {
+    "preset 1": {
+      "position": {
+        "x": 5.0,
+        "y": 70.0,
+        "z": 5.0
+      },
+      "dof": 8.0
+    }
+  },
+  "materials": {},
+  "chunkList": [],
+  "octreeImplementation": "NATIVE_PACKED",
+  "emitterSamplingStrategy": "NONE",
+  "preventNormalEmitterWithSampling": false,
+  "animationTime": 0.0,
+  "renderer": "PathTracingRenderer",
+  "previewRenderer": "PreviewRenderer",
+  "renderActors": true,
+  "entities": [
+    {
+      "kind": "painting",
+      "position": {
+        "x": 0.0,
+        "y": 64.0,
+        "z": 0.0
+      },
+      "art": "minecraft:kebab",
+      "angle": 90.0
+    },
+    {
+      "kind": "lectern",
+      "position": {
+        "x": 3.0,
+        "y": 64.0,
+        "z": 3.0
+      },
+      "facing": "north"
+    }
+  ],
+  "actors": [
+    {
+      "kind": "player",
+      "uuid": "01234567-89ab-cdef-0123-456789abcdef",
+      "position": {
+        "x": 1.0,
+        "y": 64.0,
+        "z": 1.0
+      },
+      "model": "STEVE",
+      "skin": "",
+      "outerLayer": true,
+      "pose": {},
+      "gear": {},
+      "scale": 1.0,
+      "headScale": 1.0
+    },
+    {
+      "kind": "book",
+      "position": {
+        "x": 3.5,
+        "y": 65.0,
+        "z": 3.5
+      },
+      "openAngle": 0.0,
+      "pageAngleA": 0.0,
+      "pageAngleB": 0.0,
+      "scale": 1.0,
+      "pose": {}
+    },
+    {
+      "kind": "beaconBeam",
+      "position": {
+        "x": 8.0,
+        "y": 65.0,
+        "z": 8.0
+      },
+      "height": 200,
+      "scale": 1.0,
+      "pose": {},
+      "beamMaterials": {
+        "0": {
+          "ior": 1.0002930164337158,
+          "specular": 0.0,
+          "emittance": 1.0,
+          "roughness": 0.0,
+          "metalness": 0.0,
+          "color": {
+            "red": 1.0,
+            "green": 0.0,
+            "blue": 0.0
+          }
+        }
+      }
+    }
+  ],
+  "entityLoadingPreferences": {
+    "se.llbit.chunky.entity.ChickenEntity": true,
+    "se.llbit.chunky.entity.BeaconBeam": true,
+    "se.llbit.chunky.entity.SquidEntity": true,
+    "se.llbit.chunky.entity.MooshroomEntity": true,
+    "se.llbit.chunky.entity.PlayerEntity": true,
+    "se.llbit.chunky.entity.PaintingEntity": true,
+    "se.llbit.chunky.entity.CowEntity": true,
+    "se.llbit.chunky.entity.ArmorStand": true,
+    "se.llbit.chunky.entity.SheepEntity": true,
+    "se.llbit.chunky.entity.PigEntity": true,
+    "se.llbit.chunky.entity.Book": true,
+    "other": true
+  },
+  "bvhImplementation": "SAH_MA",
+  "additionalData": {}
+}

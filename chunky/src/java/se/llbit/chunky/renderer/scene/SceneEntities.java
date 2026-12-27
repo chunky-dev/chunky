@@ -319,22 +319,11 @@ public class SceneEntities {
 
     if (json.get("entities").isArray() || json.get("actors").isArray()) {
       clear();
-      // Previously poseable entities were stored in the entities array
-      // rather than the actors array. In future versions only the actors
-      // array should contain poseable entities.
       for (JsonValue element : json.get("entities").array()) {
-        Collection<Entity> entity = Entity.entitiesFromJson(element.object());
-        if (entity != null) {
-          if (entity instanceof PlayerEntity) {
-            actors.addAll(entity);
-          } else {
-            entities.addAll(entity);
-          }
-        }
+        entities.addAll(Entity.entitiesFromJson(element.object()));
       }
       for (JsonValue element : json.get("actors").array()) {
-        Collection<Entity> entity = Entity.entitiesFromJson(element.object());
-        actors.addAll(entity);
+        actors.addAll(Entity.entitiesFromJson(element.object()));
       }
     }
 
