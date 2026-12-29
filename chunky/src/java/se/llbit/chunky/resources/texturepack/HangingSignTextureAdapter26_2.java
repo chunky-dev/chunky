@@ -28,6 +28,7 @@ public class HangingSignTextureAdapter26_2 extends TextureLoader {
       return false;
     }
 
+    ensureMinWidth(originalTexture, 64);
     int scale = originalTexture.getWidth() / 64;
     BitmapImage newTexture = new BitmapImage(32 * scale, 32 * scale);
 

@@ -18,6 +18,7 @@ package se.llbit.chunky.resources.texturepack;
 
 import se.llbit.chunky.resources.BitmapImage;
 import se.llbit.chunky.resources.LayeredResourcePacks;
+import se.llbit.chunky.resources.Texture;
 import se.llbit.log.Log;
 
 import java.io.File;
@@ -110,6 +111,23 @@ public abstract class TextureLoader {
    */
   public boolean loadFromTerrain(BitmapImage[] terrain) {
     return false;
+  }
+
+  // Atlas adapters copy whole pixels at the original Minecraft resolution or a multiple of it.
+  static void ensureMinWidth(Texture texture, int width) {
+    BitmapImage source = texture.getBitmap();
+    if (source.width >= width) {
+      return;
+    }
+
+    BitmapImage scaled = new BitmapImage(width, source.height * width / source.width);
+    for (int y = 0; y < scaled.height; y++) {
+      int sourceY = y * source.height / scaled.height;
+      for (int x = 0; x < scaled.width; x++) {
+        scaled.setPixel(x, y, source.getPixel(x * source.width / width, sourceY));
+      }
+    }
+    texture.setTexture(scaled);
   }
 
   protected abstract boolean load(InputStream imageStream) throws IOException, TextureFormatError;
