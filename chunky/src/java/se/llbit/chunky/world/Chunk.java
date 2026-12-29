@@ -359,7 +359,7 @@ public class Chunk {
       int[] chunkHeightmap, BlockPalette palette, int yMax) {
     for (int x = 0; x < 16; ++x) {
       for (int z = 0; z < 16; ++z) {
-        int y = Math.max(chunkData.minY()+1, Math.min(chunkHeightmap[z * 16 + x] - 1, yMax));
+        int y = Math.min(yMax - 1, Math.max(chunkData.minY() + 1, chunkHeightmap[z * 16 + x] - 1));
         for (; y > chunkData.minY()+1; --y) {
           Block block = palette.get(chunkData.getBlockAt(x, y, z));
           if (block != Air.INSTANCE && !block.isWater())
