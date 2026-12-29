@@ -195,6 +195,10 @@ public final class Fog implements JsonSerializable {
     double y1v = 1 / (1 + Math.exp((layer.yWithOrigin - y1) * layer.breadthInv));
     double y2v = 1 / (1 + Math.exp((layer.yWithOrigin - y2) * layer.breadthInv));
     double middle = y1v + random.nextDouble() * (y2v - y1v);
+    // Far from a thin layer the CDF can round to 0 or 1, where the quantile is infinite.
+    if (!(middle > 0 && middle < 1)) {
+      return Ray.EPSILON;
+    }
     // Logistic distribution Quantile function.
     double offsetY = Math.log(middle / (1 - middle)) * layer.breadth + layer.yWithOrigin;
     return (offsetY - y1) / clampDy(dy);
